@@ -1,6 +1,6 @@
 <h2 align="center">
   Kacper Orłowski · Portfolio
-  <!-- After deploying, turn the title into a link: <a href="https://YOUR-SITE">Kacper Orłowski · Portfolio</a> -->
+  <!-- <a href="https://YOUR-SITE">Kacper Orłowski · Portfolio</a> -->
 </h2>
 
 <p align="center">
@@ -29,7 +29,7 @@
 
 ## TL;DR
 
-My personal site: a React front end with a small Node.js + Express API behind it. It shows what I build, where I work and what I'm learning, with a few live, interactive pieces along the way. Look around, take ideas, and if you reuse a big chunk, a link back is appreciated.
+My personal site: a React front end with a small Node.js + Express API behind it. It shows what I build, where I work and what I'm learning, with a few live, interactive pieces along the way. Look around, take ideas, and if you reuse stuff, a link back is appreciated.
 
 ## 🛠 Built with
 
@@ -43,15 +43,15 @@ The site is a single page, written from scratch. All text lives in one data file
 
 ## ✨ Features
 
-🖥 **Live project previews:** the helpdesk tracker card runs a small simulation of the real app: tickets get created, picked up and resolved, and the API log shows the stats cache going cold and warm again.
+🖥 **Live project previews:** the helpdesk tracker card runs a small simulation of the real app. Crazy I know 😮
 
-🐙 **GitHub activity:** a contribution calendar served by the Express API and cached for an hour. A WakaTime connection adds "Online in VS Code" and yesterday's coding time.
+🐙 **GitHub activity:** a contribution calendar served by the Express API and cached for an hour.
 
-🌍 **ASCII globe:** a canvas hologram of Earth with my home town pinned. It spins on its own, you can drag it, and it runs at a steady 30 fps even on slower laptops.
+🌍 **ASCII globe:** a canvas hologram of Earth with my home town pinned. It spins on its own!
 
-✍️ **Details:** rotating roles in the hero, a ⌘K command palette, theme switch with a circular reveal, scroll-driven reveals.
+✍️ **Details:** rotating roles in the hero, a ⌘K command palette, theme switch with a circular reveal, scroll-driven reveals. Fancy stuff guys...
 
-📬 **Contact form:** validated on the server, rate limited, with a spam honeypot. Sends to my inbox through SMTP.
+📬 **Contact form:** Sends to my inbox through SMTP. Passwords live in .env, which never leaves my PC.
 
 📱 **Responsive and considerate:** works on any screen, keyboard accessible, respects reduced-motion settings. The view counter hashes visitor IPs with a daily salt and never stores them.
 
@@ -110,7 +110,7 @@ client/public/               photo and images
 server/index.js              Express API
 ```
 
-Words wrapped in `**double asterisks**` in `profile.js` are highlighted. Empty values are hidden automatically.
+Empty values are hidden automatically.
 
 ### Environment variables
 
@@ -138,5 +138,7 @@ In GitHub, turn on **Settings → Public profile → Include private contributio
 ### ⭐ Show your support
 
 If you like it or it gave you an idea, a star on the repo is appreciated.
+
+<a href="https://buymeacoffee.com/kacperorlowski"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy Me A Coffee" height="60" width="217"></a>
 
 ---
