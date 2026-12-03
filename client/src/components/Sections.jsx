@@ -1,7 +1,7 @@
-import { useRef } from 'react';
-import { Mail, MapPin, Eye } from 'lucide-react';
-import { profile, lead, skills, experience } from '../data/profile.js';
-import { Icon, Rich, Reveal, Section, Card, Chip, Badge, LogoTile } from './ui.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { Mail, MapPin, Eye, ChevronDown, FileText } from 'lucide-react';
+import { profile, hero, skills, experience } from '../data/profile.js';
+import { Icon, Rich, Reveal, Section, Card, Chip, LogoTile } from './ui.jsx';
 
 const GLOW = {
   cplusplus: '#659ad2', csharp: '#9b4f96', python: '#3776ab', java: '#f89820', react: '#61dafb', nodejs: '#83cd29',
@@ -51,13 +51,41 @@ function Social({ href, label, children }) {
   );
 }
 
+/* "I'm a Software Developer & [role]": the main title is handwritten, the roles after "&" rotate */
+function Scribble() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 300 14" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[0.18em] left-0 h-[0.32em] w-full overflow-visible">
+      <path d="M3 9 C 60 3, 120 3, 175 7 S 260 11, 297 5" fill="none" stroke="var(--accent)" strokeWidth="3.2" strokeLinecap="round"
+        pathLength="1" strokeDasharray="1" className="[animation:draw_1.1s_.9s_cubic-bezier(.6,.1,.2,1)_both]" />
+    </svg>
+  );
+}
+function RoleCycle({ roles }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = setInterval(() => setI((x) => (x + 1) % roles.length), 2400);
+    return () => clearInterval(id);
+  }, [roles.length]);
+  return (
+    <span className="inline-grid">
+      <span className="sr-only">{roles.join(', ')}</span>
+      {roles.map((r, k) => (
+        <span key={r} aria-hidden="true"
+          className={`col-start-1 row-start-1 whitespace-nowrap font-semibold text-ink transition-all duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${k === i ? 'translate-y-0 opacity-100 blur-0' : k === (i - 1 + roles.length) % roles.length ? '-translate-y-2 opacity-0 blur-[3px]' : 'translate-y-2 opacity-0 blur-[3px]'}`}>
+          {r}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function Hero({ views }) {
   let i = 0;
   return (
     <Section id="about" className="!pt-20 sm:!pt-28 !pb-16 sm:!pb-20">
       <div className="grid items-center gap-10 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-12">
         <div className="order-2 sm:order-1">
-          <Reveal as="p" className="mb-3 text-[14px] text-faint">{profile.role}</Reveal>
           <h1 className="mb-6 font-serif text-[clamp(52px,11vw,74px)] leading-[0.95] tracking-[-0.025em]" aria-label={profile.name}>
             {profile.name.split(' ').map((w, wi) => (
               <span key={wi} className="inline-block whitespace-nowrap" aria-hidden="true">
@@ -66,13 +94,26 @@ export function Hero({ views }) {
               </span>
             ))}
           </h1>
-          <Reveal as="p" delay={250} className="max-w-[54ch] text-[17px] leading-[1.7] text-mute"><Rich text={lead} /></Reveal>
+          <Reveal as="p" delay={250} className="text-[19px] leading-[1.9] text-faint sm:text-[21px]">
+            I’m a{' '}
+            <span className="relative mr-1.5 inline-block -rotate-1 font-[family-name:var(--font-hand)] text-[1.55em] font-semibold leading-none text-ink">
+              {hero.main}<Scribble />
+            </span>
+            {' '}<span className="whitespace-nowrap">&amp; <RoleCycle roles={hero.roles} /></span>
+          </Reveal>
+          <Reveal as="p" delay={320} className="mt-2 max-w-[56ch] text-[15.5px] leading-[1.7] text-mute"><Rich text={hero.line} /></Reveal>
           <Reveal delay={380} className="mt-7 flex flex-wrap gap-2">
             <Social href={profile.socials.linkedin} label="LinkedIn"><span className="text-[#0a66c2]"><Icon name="linkedin" size={19} /></span></Social>
             <Social href={profile.socials.github} label="GitHub"><Icon name="github" size={19} /></Social>
             <Social href={profile.socials.instagram} label="Instagram"><Icon name="instagram" size={19} /></Social>
             <Social href={profile.socials.fiverr} label="Fiverr"><Icon name="fiverr" size={28} /></Social>
             <Social href={`mailto:${profile.email}`} label={`Email ${profile.email}`}><Mail size={19} className="text-[#ef4444]" /></Social>
+            {profile.resume && (
+              <a href={profile.resume} target="_blank" rel="noopener"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-card px-4 text-[14px] font-medium text-mute transition-all duration-200 hover:-translate-y-0.5 hover:text-ink">
+                <FileText size={17} /> CV
+              </a>
+            )}
           </Reveal>
           <Reveal delay={480} className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-faint">
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/5 px-3 py-1.5 text-emerald-600 dark:text-emerald-400">
@@ -120,33 +161,48 @@ export function Skills() {
   );
 }
 
-/* ───────────── Experience ───────────── */
+/* ───────────── Experience: compact cards, details on demand ───────────── */
+function Job({ job }) {
+  const [open, setOpen] = useState(false);
+  const id = `job-${job.logo}`.toLowerCase();
+  return (
+    <Card className="p-5 sm:p-6">
+      <div className="flex items-start gap-4">
+        <LogoTile text={job.logo} bg={job.logoBg} size={56} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h3 className="font-serif text-[24px] leading-[1.1] sm:text-[26px]">{job.title}</h3>
+            {job.dates && <span className="whitespace-nowrap text-[12px] text-faint">{job.dates}</span>}
+          </div>
+          <p className="mt-1 text-[13.5px] text-faint">{job.org} · {job.type}</p>
+          <p className="mt-3 text-[14.5px] leading-[1.6] text-mute">{job.summary}</p>
+          <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={id}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg text-[13px] font-medium text-ink/80 transition-colors hover:text-ink">
+            {open ? 'Hide details' : 'Show details'}
+            <ChevronDown size={15} className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+      </div>
+      <div id={id} className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`} inert={!open}>
+        <div className="overflow-hidden">
+          <ul className="mt-5 space-y-3 border-t border-dashed border-dash pt-5 text-[15px] leading-[1.65] text-mute sm:ml-[72px]">
+            {job.points.map((p, i) => (
+              <li key={i} className="relative pl-5 before:absolute before:left-0 before:top-[0.7em] before:size-1.5 before:rounded-full before:bg-faint/60"><Rich text={p} /></li>
+            ))}
+          </ul>
+          <div className="mt-5 flex flex-wrap gap-2 sm:ml-[72px]">{job.stack.map((s) => <Chip key={s}>{s}</Chip>)}</div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export function Experience() {
   return (
     <Section id="work" title="Experience">
-      <div className="space-y-5">
+      <div className="space-y-4">
         {experience.map((job, ji) => (
-          <Reveal key={job.org} delay={ji * 80}>
-            <Card className="p-6 sm:p-7">
-              <div className="flex flex-wrap items-start gap-4">
-                <LogoTile text={job.logo} bg={job.logoBg} />
-                <div className="min-w-[180px] flex-1">
-                  <h3 className="font-serif text-[27px] sm:text-[29px] leading-[1.1]">{job.title}</h3>
-                  <p className="mt-1 text-[14px] text-faint">{job.org}</p>
-                </div>
-                <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-2 max-sm:w-full max-sm:pl-[62px]">
-                  <Badge>{job.type}</Badge>
-                  {job.dates && <span className="text-[12px] text-faint whitespace-nowrap">{job.dates}</span>}
-                </div>
-              </div>
-              <ul className="mt-6 space-y-3 text-[15px] leading-[1.65] text-mute">
-                {job.points.map((p, i) => (
-                  <li key={i} className="relative pl-5 before:absolute before:left-0 before:top-[0.7em] before:size-1.5 before:rounded-full before:bg-faint/60"><Rich text={p} /></li>
-                ))}
-              </ul>
-              <div className="mt-6 flex flex-wrap gap-2">{job.stack.map((s) => <Chip key={s}>{s}</Chip>)}</div>
-            </Card>
-          </Reveal>
+          <Reveal key={job.org} delay={ji * 80}><Job job={job} /></Reveal>
         ))}
       </div>
     </Section>

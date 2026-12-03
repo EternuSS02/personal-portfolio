@@ -4,8 +4,8 @@ import { profile } from '../data/profile.js';
 import { copyText, useToast } from './ui.jsx';
 
 export const SECTIONS = [
-  ['about', 'About'], ['skills', 'Skills'], ['work', 'Experience'], ['projects', 'Projects'],
-  ['highlights', 'Highlights'], ['personal', 'Personal'], ['contact', 'Contact'],
+  ['about', 'About'], ['projects', 'Projects'], ['skills', 'Skills'], ['highlights', 'Highlights'],
+  ['activity', 'Activity'], ['work', 'Experience'], ['personal', 'Personal'], ['contact', 'Contact'],
 ];
 
 /* ── Theme with circular View Transition ── */
@@ -103,7 +103,7 @@ export function Nav({ theme, onSearch }) {
         <nav ref={wrap} className="no-scrollbar relative flex flex-1 items-center gap-0.5 overflow-x-auto [mask-image:linear-gradient(to_right,#000_85%,transparent)] sm:[mask-image:none]" aria-label="Sections">
           <span aria-hidden="true" className="absolute top-1/2 h-8 -translate-y-1/2 rounded-lg bg-card-2 ring-1 ring-line transition-all duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
             style={{ left: pill.x, width: pill.w, opacity: pill.show ? 1 : 0 }} />
-          {SECTIONS.slice(0, 6).map(([id, label]) => (
+          {SECTIONS.slice(0, 7).map(([id, label]) => (
             <a key={id} data-id={id} href={`#${id}`}
               className={`relative z-10 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] transition-colors ${active === id ? 'text-ink' : 'text-faint hover:text-ink'}`}>
               {label}

@@ -11,6 +11,10 @@ export const profile = {
   // Drop your photo into client/public/ and set the file name here, e.g. 'me.jpg'
   photo: 'me.jpg',
   email: 'k.orlowski2002@gmail.com',
+  // Drop your CV into client/public/ and set the file name here, e.g. 'Kacper-Orlowski-CV.pdf'. Empty = hidden.
+  resume: '',
+  github: 'EternuSS02', // username for the GitHub activity section
+  githubStats: false, // true = show streak / active days / busiest day / total above the calendar
   status: 'Open to IT support & developer roles',
   socials: {
     linkedin: 'https://www.linkedin.com/in/kacper-or%C5%82owski/',
@@ -20,9 +24,13 @@ export const profile = {
   },
 };
 
-// Lead sentence in the hero. **double asterisks** = highlighted words.
-export const lead =
-  '**software developer** currently in IT support, handling **helpdesk**, **website maintenance** and **print** at a housing cooperative. Previously on **SAP S/4HANA** at Mondi.';
+// Hero line: "I'm a [main] & [rotating]". main is handwritten and stays; roles rotate after the "&".
+export const hero = {
+  main: 'Software Developer',
+  roles: ['IT Support Specialist', 'Web Developer', 'UI/UX Designer'],
+  // Line under it. **double asterisks** = highlighted words.
+  line: '**IT support** at a housing cooperative, building web apps with **C#**, **React** and **Node.js** on the side. Previously on **SAP S/4HANA** at Mondi.',
+};
 
 // Icon keys refer to src/data/icons.js (brand) or lucide names prefixed with "lu:".
 export const skills = [
@@ -67,6 +75,7 @@ export const experience = [
     logoBg: 'linear-gradient(135deg,#2f7d5b,#1b4d38)',
     type: 'Full-time',
     dates: 'Jan 2025 – Present',
+    summary: 'IT helpdesk, workstations and printers, the Joomla website and print production for a housing cooperative.',
     points: [
       'First-line **IT helpdesk** for the cooperative’s staff: diagnosing hardware, software and connectivity issues on site and by phone, escalating to vendors when needed.',
       'Set up and maintain **workstations, printers and peripherals**; install and update software and keep devices ready for daily work.',
@@ -84,6 +93,7 @@ export const experience = [
     logoBg: 'linear-gradient(135deg,#1673d1,#0b3f7a)',
     type: 'SAP pilot',
     dates: 'Apr 2024 – Sep 2024',
+    summary: 'Goods movements in SAP S/4HANA, and the first site to pilot a new outsourcing feature with global IT.',
     points: [
       'Worked on the **first rollout of a local outsourcing feature in SAP S/4HANA**, piloted at Dorohusk, Mondi’s smallest site in Poland.',
       'When the feature failed in daily use, **traced the defects and found working paths through SAP without admin rights**, keeping logistics running.',
@@ -98,10 +108,10 @@ export const projects = [
   {
     key: 'eol',
     name: 'Ex Oriente Lux House Gigs',
-    tagline: 'Website for a home-concert foundation I co-run with my dad.',
+    tagline: 'Website for a home-concert foundation I co-host with my dad.',
     status: 'Live',
     points: [
-      'Built a **custom admin layer on WordPress**: a settings page, a restricted editor role and media categories that drive the gallery and downloads, so a non-technical editor runs the site without a developer.',
+      '**Tailored admin layer** with custom settings for a **restricted editor role**, so a non-technical editor runs the site without a developer.',
       'Took it from a local build to **production**: migrated with Duplicator, set up hosting, DNS, SSL and a domain mailbox routed to the foundation’s inbox.',
       'Made Google Maps and YouTube embeds **load only on click**, cutting third-party tracking and page weight on first load.',
       'Designed the front end from an HTML mockup: hero slider with **collage slides**, flip cards, animated FAQ and a blog fed from Posts, responsive on every screen.',
@@ -113,7 +123,7 @@ export const projects = [
   {
     key: 'helpdesk',
     name: 'Helpdesk tracker',
-    tagline: 'A ticket system for IT requests: log them, prioritise them, track them to closed.',
+    tagline: 'A ticket system for IT requests: log them, prioritise them, close them.',
     status: 'In progress',
     points: [
       '**ASP.NET Core Web API** (.NET 10) with **EF Core** and **PostgreSQL**: tickets with category, priority and status, comments, and a full **status history** of who changed what and when.',
@@ -128,14 +138,15 @@ export const projects = [
   {
     key: 'lupa',
     name: 'Lupa',
-    tagline: 'A brand and marketing studio for local businesses in Chełm and Lubelskie.',
+    tagline: 'A brand and marketing studio for local businesses.',
     status: 'In the making',
     points: [
-      'Landing page for a studio that helps local firms **get their brand out there**.',
-      'Three services with separate pricing: **AI & Google visibility audit**, an **AI DM receptionist** for salons, and **TikTok Shop** setup.',
-      'Detective theme: the brand is about being **found**.',
+      'Single-page **React + Vite** site styled with **Tailwind CSS**, built from reusable section components.',
+      'Services and prices live in **one data file** that renders the three pricing cards, so offers change without touching layout code.',
+      'Detective-themed **magnifier reveal**: pointer tracking plus a CSS **clip-path** that brings the page into focus, with a **reduced-motion** fallback.',
+      '**Mobile-first** and built for local search: semantic HTML, meta tags and **structured data**.',
     ],
-    stack: ['React', 'Tailwind CSS', 'Branding', 'Copywriting'],
+    stack: ['React', 'Vite', 'Tailwind CSS', 'JavaScript', 'SEO'],
     links: [],
   },
   {

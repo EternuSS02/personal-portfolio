@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ArrowRight, Bike, Copy, Mail, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { profile, highlights, personal } from '../data/profile.js';
+import { LAND_HEX } from '../data/land-mask.js';
 import { Icon, Rich, Reveal, Section, Card, Badge, LogoTile, useToast, copyText, useInView } from './ui.jsx';
 
 /* ───────────── Highlights ───────────── */
@@ -189,6 +190,181 @@ export function Contact() {
   );
 }
 
+/* ───────────── Based in: ASCII hologram globe with Poland marked ─────────────
+   Each character cell is projected onto a tilted sphere and looked up in a 3° land mask.
+   Land gets a brightness ramp, the ocean a sparse dot grid, a scanline sweeps down,
+   and a pulsing pin marks Poland (52°N 19°E). Drag sideways to spin it. */
+const LAND = (() => {
+  const bits = new Uint8Array(120 * 60);
+  for (let i = 0; i < LAND_HEX.length; i++) {
+    const v = parseInt(LAND_HEX[i], 16);
+    for (let b = 0; b < 4; b++) bits[i * 4 + b] = (v >> (3 - b)) & 1;
+  }
+  return bits;
+})();
+// Land coverage 0..1, blended between the 4 nearest 3° cells, so coastlines fade instead of popping.
+function landAt(lat, lon) {
+  const fx = (lon + 180) / 3 - 0.5, fy = (90 - lat) / 3 - 0.5;
+  const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+  const xa = ((x0 % 120) + 120) % 120, xb = (xa + 1) % 120;
+  const ra = Math.min(59, Math.max(0, y0)) * 120, rb = Math.min(59, Math.max(0, y0 + 1)) * 120;
+  return (LAND[ra + xa] * (1 - tx) + LAND[ra + xb] * tx) * (1 - ty) + (LAND[rb + xa] * (1 - tx) + LAND[rb + xb] * tx) * ty;
+}
+const PIN = { lat: 51.14, lon: 23.47 }; // Chełm
+// The globe and the footer both redraw at 30 fps. They take turns on alternate frames,
+// so no single frame has to paint both (that was the occasional stutter).
+let busyFrame = -1;
+
+function GlobeCanvas() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const cv = ref.current, ctx = cv.getContext('2d');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const D = 180 / Math.PI, TILT = 0.42, ct = Math.cos(TILT), st = Math.sin(TILT);
+    const RAMP = '.:-=+*%#@', CW = 6.4, CH = 9.5;
+    const FONT = '700 10px "JetBrains Mono", ui-monospace, monospace';
+    const SPEED = 0.00018; // radians per millisecond: rotation follows the clock, not the frame count
+    const FRAME = 1000 / 30; // a steady 30 fps is smoother than an uneven 60
+    let rot = -0.9, drag = null, raf = 0, last = 0, lastDraw = 0;
+    let col = {}, dpr = 1, W = 0, H = 0, R = 0, cx = 0, cy = 0, n = 0;
+    let PX, PY, LAT, LON, LIGHT, FLAG, K; // per character cell, precomputed on resize
+
+    const readColors = () => {
+      const cs = getComputedStyle(document.documentElement);
+      col = { lit: cs.getPropertyValue('--accent').trim() || '#d9d368', sea: cs.getPropertyValue('--faint').trim() || '#777', pin: cs.getPropertyValue('--ink').trim() || '#fff' };
+    };
+    // The sphere's geometry only changes on resize, so lat/lon/light per cell is worked out once here.
+    const layout = () => {
+      W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return false;
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      R = Math.min(W, H) / 2 - 10; cx = W / 2; cy = H / 2;
+      const tmp = [];
+      for (let py = cy - R; py <= cy + R; py += CH) {
+        for (let px = cx - R; px <= cx + R; px += CW) {
+          const nx = (px - cx) / R, ny = (cy - py) / R, d2 = nx * nx + ny * ny;
+          if (d2 > 1) continue;
+          const nz = Math.sqrt(1 - d2), y = ny * ct + nz * st, z = -ny * st + nz * ct;
+          tmp.push([px, py, Math.asin(Math.max(-1, Math.min(1, y))) * D, Math.atan2(nx, z) * D,
+            Math.max(0, nz * 0.75 + nx * -0.15 + ny * 0.2 + 0.15),
+            (d2 > 0.88 ? 1 : 0) | ((((Math.round(px / CW) + Math.round(py / CH)) & 1) === 0) ? 2 : 0)]);
+        }
+      }
+      n = tmp.length;
+      PX = new Float32Array(n); PY = new Float32Array(n); LAT = new Float32Array(n); LON = new Float32Array(n);
+      LIGHT = new Float32Array(n); FLAG = new Uint8Array(n); K = new Float32Array(n);
+      tmp.forEach((c, i) => { PX[i] = c[0]; PY[i] = c[1]; LAT[i] = c[2]; LON[i] = c[3]; LIGHT[i] = c[4]; FLAG[i] = c[5]; });
+      return true;
+    };
+
+    const draw = (now) => {
+      if (!n && !layout()) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const flick = reduce ? 1 : 0.9 + 0.1 * Math.sin(now * 0.013) * Math.sin(now * 0.0071);
+      const scan = reduce ? -100 : ((now * 0.06) % (H + 60)) - 30;
+      const shift = rot * D;
+      // pass 1: land + rim, in the accent colour
+      ctx.fillStyle = col.lit;
+      for (let i = 0; i < n; i++) {
+        const k = Math.min(1, Math.max(0, (landAt(LAT[i], LON[i] - shift) - 0.3) / 0.4)); // 0 sea … 1 land
+        K[i] = k;
+        const boost = Math.abs(PY[i] - scan) < 14 ? 0.35 : 0;
+        if (k > 0) {
+          ctx.globalAlpha = Math.min(1, 0.35 + 0.65 * LIGHT[i] + boost) * flick * k;
+          ctx.fillText(RAMP[Math.min(8, 3 + Math.floor(LIGHT[i] * 6))], PX[i], PY[i]);
+        }
+        if (k < 1 && FLAG[i] & 1) { ctx.globalAlpha = 0.5 * flick * (1 - k); ctx.fillText('.', PX[i], PY[i]); }
+      }
+      // pass 2: the sparse ocean grid, in the muted colour
+      ctx.fillStyle = col.sea;
+      for (let i = 0; i < n; i++) {
+        if (K[i] >= 1 || FLAG[i] !== 2) continue;
+        const boost = Math.abs(PY[i] - scan) < 14 ? 0.35 : 0;
+        ctx.globalAlpha = (0.18 + boost * 0.6) * flick * (1 - K[i]);
+        ctx.fillText('.', PX[i], PY[i]);
+      }
+      // pin, only while it's on the visible side
+      const la = PIN.lat / D, lo = PIN.lon / D;
+      const x = Math.cos(la) * Math.sin(lo + rot), yy = Math.sin(la), zz = Math.cos(la) * Math.cos(lo + rot);
+      if (yy * st + zz * ct > 0.05) {
+        const sx = cx + x * R, sy = cy - (yy * ct - zz * st) * R, pulse = reduce ? 0.4 : (now % 1500) / 1500;
+        ctx.globalAlpha = 1 - pulse; ctx.strokeStyle = col.pin; ctx.lineWidth = 1.5;
+        const rr = 6 + pulse * 22; ctx.strokeRect(sx - rr / 2, sy - rr / 2, rr, rr);
+        ctx.globalAlpha = 1; ctx.fillStyle = col.pin; ctx.fillRect(sx - 4, sy - 4, 8, 8);
+        ctx.textAlign = 'left'; ctx.fillText('PL', sx + 10, sy - 10);
+      }
+      ctx.globalAlpha = 1;
+    };
+    const loop = (now) => {
+      raf = requestAnimationFrame(loop);
+      const dt = last ? Math.min(now - last, 50) : 16; // capped, so coming back from another tab doesn't jump
+      last = now;
+      if (!drag) rot += dt * SPEED;
+      if (drag || (now - lastDraw >= FRAME - 2 && busyFrame !== now)) { busyFrame = now; lastDraw = now; draw(now); }
+    };
+    const start = () => { if (!raf && !reduce) { last = 0; raf = requestAnimationFrame(loop); } };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+
+    const down = (e) => { drag = { x: e.clientX }; try { cv.setPointerCapture(e.pointerId); } catch {} cv.style.cursor = 'grabbing'; };
+    const move = (e) => { if (!drag) return; rot += (e.clientX - drag.x) * 0.012; drag.x = e.clientX; if (reduce) draw(0); };
+    const up = () => { drag = null; cv.style.cursor = 'grab'; };
+    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move);
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
+
+    // only animate while on screen (no per-frame position checks)
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()));
+    io.observe(cv);
+    const ro = new ResizeObserver(() => { layout(); draw(performance.now()); });
+    ro.observe(cv);
+    const themeObs = new MutationObserver(() => { readColors(); draw(performance.now()); });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    readColors();
+    if (reduce) { layout(); draw(0); }
+    return () => {
+      stop(); io.disconnect(); ro.disconnect(); themeObs.disconnect();
+      cv.removeEventListener('pointerdown', down); cv.removeEventListener('pointermove', move);
+      cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); cv.removeEventListener('pointerleave', up);
+    };
+  }, []);
+  return (
+    <canvas ref={ref} role="img" aria-label="Rotating ASCII hologram of Earth with Chełm, Poland marked"
+      className="block h-[300px] w-full cursor-grab touch-pan-y select-none sm:h-[340px]" />
+  );
+}
+
+function LocalTime() {
+  const fmt = () => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Warsaw' }).format(new Date());
+  const [t, setT] = useState(fmt);
+  useEffect(() => { const id = setInterval(() => setT(fmt()), 1000); return () => clearInterval(id); }, []);
+  return <span className="font-mono text-[32px] font-semibold tracking-[0.04em] tabular-nums">{t}</span>;
+}
+
+const label = 'font-mono text-[11.5px] uppercase tracking-[0.14em] text-faint';
+export function BasedIn() {
+  return (
+    <section aria-label="Based in Chełm, Poland" className="sec !pb-12 !pt-14 border-t border-dashed border-dash">
+      <Reveal className="grid items-center gap-6 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] sm:gap-10">
+        <GlobeCanvas />
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-4">
+            <span className={label}>Based in</span>
+            <span className={label}>51°N 23°E</span>
+          </div>
+          <span className="mt-1 font-serif text-[clamp(44px,7vw,56px)] leading-[1.02] tracking-[-0.02em]">{profile.location}</span>
+          <span className="mt-6 text-[13px] text-faint">Local time</span>
+          <LocalTime />
+        </div>
+      </Reveal>
+      <p className="mt-12 flex flex-wrap justify-between gap-x-6 gap-y-1 text-[12.5px] text-faint">
+        <span>© {new Date().getFullYear()} {profile.name}</span>
+        <span>Built with React, Express and Tailwind CSS</span>
+      </p>
+    </section>
+  );
+}
+
 /* ───────────── Footer: dotted ridge with a low sun ─────────────
    Same dot language as the page background, drawn as a moving mountain line.
    Dots lift and warm up around the cursor. */
@@ -197,7 +373,7 @@ export function Footer() {
   useEffect(() => {
     const c = ref.current, ctx = c.getContext('2d');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let W = 0, H = 0, raf = 0, frame = 0, col = {};
+    let W = 0, H = 0, raf = 0, col = {};
     const mouse = { x: -1e4, y: -1e4 };
     const readColors = () => {
       const cs = getComputedStyle(document.documentElement);
@@ -213,7 +389,6 @@ export function Footer() {
     const front = (x, t) => { const u = x / W; return H * 0.64 - H * 0.28 * (0.55 * Math.sin(u * TAU * 1.5 + t * 0.10 + 1) + 0.3 * Math.sin(u * TAU * 3.6 - t * 0.07) + 0.15 * Math.sin(u * TAU * 8.5 + t * 0.16)); };
     const back = (x, t) => { const u = x / W; return H * 0.46 - H * 0.24 * (0.6 * Math.sin(u * TAU * 1.1 - t * 0.05 + 2.4) + 0.4 * Math.sin(u * TAU * 2.7 + t * 0.06 + 0.7)); };
     const draw = (t) => {
-      if (frame++ % 30 === 0) readColors();
       ctx.clearRect(0, 0, W, H);
       const s = W < 600 ? 10 : 12;
       const sunX = W * 0.7, sunY = H * 0.4, sunR = Math.min(84, H * 0.3, W * 0.16);
@@ -235,12 +410,18 @@ export function Footer() {
       }
       ctx.globalAlpha = 1;
     };
-    const loop = (now) => {
+    let lastDraw = 0;
+    const loop = (now) => { // slow waves: 30 fps is plenty and leaves room for the globe above
       raf = requestAnimationFrame(loop);
-      const rct = c.getBoundingClientRect();
-      if (rct.bottom < 0 || rct.top > innerHeight || document.hidden) return;
-      draw(now / 1000);
+      if (now - lastDraw >= 1000 / 30 - 2 && busyFrame !== now) { busyFrame = now; lastDraw = now; draw(now / 1000); }
     };
+    // animate only while on screen, without measuring the page every frame
+    const io = new IntersectionObserver(([e]) => {
+      if (reduce) return;
+      if (e.isIntersecting && !raf) raf = requestAnimationFrame(loop);
+      else if (!e.isIntersecting) { cancelAnimationFrame(raf); raf = 0; }
+    });
+    io.observe(c);
     const move = (e) => { const r = c.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; if (reduce) draw(0); };
     const leave = () => { mouse.x = mouse.y = -1e4; if (reduce) draw(0); };
     const ro = new ResizeObserver(() => { resize(); readColors(); draw(reduce ? 0 : performance.now() / 1000); });
@@ -248,8 +429,8 @@ export function Footer() {
     c.addEventListener('pointermove', move); c.addEventListener('pointerleave', leave);
     const themeObs = new MutationObserver(() => { readColors(); if (reduce) draw(0); });
     themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    if (!reduce) raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); themeObs.disconnect(); c.removeEventListener('pointermove', move); c.removeEventListener('pointerleave', leave); };
+    readColors();
+    return () => { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); themeObs.disconnect(); c.removeEventListener('pointermove', move); c.removeEventListener('pointerleave', leave); };
   }, []);
   return (
     <footer aria-hidden="true" className="relative h-[220px] sm:h-[300px] [mask-image:linear-gradient(to_bottom,transparent,#000_18%)]">

@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Nav, Backdrop, BackToTop, CommandPalette, useTheme } from './components/Chrome.jsx';
 import { Hero, Skills, Experience } from './components/Sections.jsx';
 import { Projects } from './components/Projects.jsx';
-import { Highlights, Personal, Contact, Footer } from './components/More.jsx';
+import { Highlights, Personal, Contact, BasedIn, Footer } from './components/More.jsx';
+import { Activity } from './components/Activity.jsx';
 import { ToastProvider } from './components/ui.jsx';
 
 /* Counts one view per browser session via the Express API; hidden if the API isn't there. */
@@ -30,17 +31,19 @@ export default function App() {
   const [palette, setPalette] = useState(false);
   return (
     <ToastProvider>
-      <a href="#skills" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2">Skip to content</a>
+      <a href="#projects" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2">Skip to content</a>
       <Backdrop />
       <Nav theme={theme} onSearch={() => setPalette(true)} />
       <main className="frame">
         <Hero views={views} />
-        <Skills />
-        <Experience />
         <Projects />
+        <Skills />
         <Highlights />
+        <Activity />
+        <Experience />
         <Personal />
         <Contact />
+        <BasedIn />
       </main>
       <Footer />
       <BackToTop />

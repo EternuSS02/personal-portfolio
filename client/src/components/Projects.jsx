@@ -129,12 +129,15 @@ function SitePreview() {
   );
 }
 
-/* Helpdesk tracker: the app's dashboard, with the stats cache at work in the API log */
-const HD_TICKETS = [
-  { t: 'Laptop won’t boot', s: 'New' },
-  { t: 'Printer jams on tray 2', s: 'In progress' },
-  { t: 'Outlook keeps asking for a password', s: 'Waiting for vendor' },
-  { t: 'Post a notice on the website', s: 'Resolved' },
+/* Helpdesk tracker: a live simulation of the app.
+   At random intervals a ticket is created, picked up, resolved or commented on. Every change
+   goes through the same requests the real API has, clears the stats cache, and the dashboard
+   refetches (a slow "miss"); between changes the stats come from the cache in ~1 ms. */
+const HD_TITLES = [
+  'Laptop won’t boot', 'Printer jams on tray 2', 'Outlook keeps asking for a password', 'Scanner sends blank PDFs',
+  'Monitor flickers after update', 'New staff account needed', 'Toner low on 2nd floor MFP', 'VPN won’t connect from home',
+  'Excel crashes on open', 'Replace keyboard in reception', 'Wi-Fi drops in meeting room', 'Update office hours on website',
+  'Install a PDF editor', 'Headset has no audio', 'Shared drive access request', 'Post a notice on the website',
 ];
 const HD_BADGE = {
   New: 'bg-sky-400/15 text-sky-300',
@@ -142,80 +145,161 @@ const HD_BADGE = {
   'Waiting for vendor': 'bg-violet-400/15 text-violet-300',
   Resolved: 'bg-emerald-400/15 text-emerald-300',
 };
-const HD_LOG = [
-  { m: 'GET', p: '/api/stats', ms: 47, note: 'miss' },
-  { m: 'GET', p: '/api/stats', ms: 1, note: 'hit' },
-  { m: 'GET', p: '/api/stats', ms: 1, note: 'hit' },
-  { m: 'POST', p: '/api/requests', note: 'clear' },
-  { m: 'GET', p: '/api/stats', ms: 72, note: 'miss' },
-  { m: 'GET', p: '/api/stats', ms: 1, note: 'hit' },
-  { m: 'GET', p: '/api/stats', ms: 1, note: 'hit' },
-];
-const HD_NOTE = {
-  hit: ['cache hit', 'text-emerald-400'],
+const HD_TAG = {
+  hit: ['hit', 'text-emerald-400'],
   miss: ['miss', 'text-amber-300'],
-  clear: ['cache cleared', 'text-sky-300'],
+  clear: ['cleared', 'text-sky-300'],
+  saved: ['201', 'text-white/45'],
 };
-const HD_END = HD_LOG.length - 1;
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const hdStart = () => ({
+  nextId: 50001,
+  seq: 3,
+  warm: true,
+  tickets: [
+    { id: 50000, t: 'Post a notice on the website', s: 'In progress' },
+    { id: 49999, t: 'Outlook keeps asking for a password', s: 'Waiting for vendor' },
+    { id: 49998, t: 'Printer jams on tray 2', s: 'In progress' },
+    { id: 49997, t: 'Laptop won’t boot', s: 'New' },
+  ],
+  stats: { total: 50000, open: 29987, closed: 403, avg: 5.0 },
+  log: [
+    { id: 1, m: 'GET', p: '/api/stats', kind: 'miss', ms: 47 },
+    { id: 2, m: 'GET', p: '/api/stats', kind: 'hit', ms: 1 },
+    { id: 3, m: 'GET', p: '/api/stats', kind: 'hit', ms: 1 },
+  ],
+});
+
+function useHelpdeskSim(boxRef) {
+  const [view, setView] = useState(hdStart);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const s = hdStart();
+    let pending = { ...s.stats };
+    const timers = new Set();
+    const later = (ms, fn) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
+    const show = () => setView({ ...s, tickets: s.tickets.map((t) => ({ ...t })), stats: { ...s.stats }, log: s.log.slice(-6) });
+    const log = (m, p, kind, ms) => s.log.push({ id: ++s.seq, m, p, kind, ms });
+
+    // a write changed the data: the API clears the stats cache, then the dashboard refetches
+    const changed = () => {
+      s.warm = false;
+      later(500, () => {
+        log('GET', '/api/stats', 'miss', rnd(44, 76));
+        s.stats = { ...pending };
+        s.warm = true;
+        show();
+      });
+    };
+    const act = () => {
+      const open = s.tickets.filter((t) => !t.leaving);
+      const r = Math.random();
+      let kind = r < 0.22 ? 'create' : r < 0.36 ? 'pickup' : r < 0.55 ? 'resolve' : r < 0.64 ? 'comment' : 'poll';
+      if (open.length <= 2) kind = 'create';
+      else if (open.length >= 5) kind = 'resolve';
+
+      if (kind === 'create') {
+        const used = new Set(open.map((t) => t.t));
+        const t = { id: s.nextId++, t: pick(HD_TITLES.filter((x) => !used.has(x))), s: 'New', fresh: true };
+        s.tickets.unshift(t);
+        later(600, () => { t.fresh = false; show(); }); // entry animation done
+        pending = { ...pending, total: pending.total + 1, open: pending.open + 1 };
+        log('POST', '/api/requests', 'clear');
+        changed();
+      } else if (kind === 'pickup' && open.some((t) => t.s === 'New')) {
+        const t = pick(open.filter((x) => x.s === 'New'));
+        t.s = Math.random() < 0.75 ? 'In progress' : 'Waiting for vendor';
+        t.fresh = false;
+        log('PATCH', `/api/requests/${t.id}/status`, 'clear');
+        changed();
+      } else if (kind === 'resolve' || kind === 'pickup') {
+        const working = open.filter((x) => x.s !== 'New');
+        const t = pick(working.length ? working : open);
+        t.s = 'Resolved';
+        t.fresh = false;
+        pending = { ...pending, open: pending.open - 1, closed: pending.closed + 1, avg: Math.min(5.4, Math.max(4.6, Math.round((pending.avg + (Math.random() - 0.5) * 0.2) * 10) / 10)) };
+        log('PATCH', `/api/requests/${t.id}/status`, 'clear');
+        changed();
+        // resolved tickets leave the open queue
+        later(1400, () => { t.leaving = true; show(); later(450, () => { s.tickets = s.tickets.filter((x) => x !== t); show(); }); });
+      } else if (kind === 'comment') {
+        const t = pick(open);
+        log('POST', `/api/requests/${t.id}/comments`, 'saved'); // comments don't touch the stats, so the cache stays
+      } else {
+        log('GET', '/api/stats', 'hit', Math.random() < 0.8 ? 1 : 2);
+      }
+      show();
+    };
+    const step = () => {
+      const r = boxRef.current?.getBoundingClientRect();
+      if (!document.hidden && r && r.bottom > 0 && r.top < innerHeight) act();
+      later(rnd(1600, 2900), step);
+    };
+    later(1200, step);
+    return () => timers.forEach(clearTimeout);
+  }, [boxRef]);
+  return view;
+}
+
+const ENTER = { opacity: 0, transform: 'translateY(4px)', animation: 'ltr .4s ease forwards' };
 function LogLine({ l, fresh }) {
-  const [note, tone] = HD_NOTE[l.note];
+  const [tag, tone] = HD_TAG[l.kind];
   return (
-    <div className="flex items-baseline gap-2 whitespace-nowrap"
-      style={fresh ? { opacity: 0, transform: 'translateY(4px)', animation: 'ltr .35s ease forwards' } : undefined}>
-      <span className={`w-9 shrink-0 ${l.m === 'POST' ? 'text-sky-300' : 'text-emerald-400'}`}>{l.m}</span>
-      <span className="truncate text-white/75">{l.p}</span>
+    <div className="flex items-baseline gap-2 whitespace-nowrap" style={fresh ? ENTER : undefined}>
+      <span className={`w-10 shrink-0 ${l.m === 'GET' ? 'text-emerald-400' : l.m === 'POST' ? 'text-sky-300' : 'text-violet-300'}`}>{l.m}</span>
+      <span className="min-w-0 truncate text-white/75">{l.p}</span>
       <span className="ml-auto shrink-0 text-white/55">{l.ms != null && `${l.ms} ms`}</span>
-      <span className={`shrink-0 ${tone}`}>{note}</span>
+      <span className={`shrink-0 ${tone}`}>{tag}</span>
     </div>
   );
 }
 function HelpdeskPreview() {
-  const [i, setI] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? HD_END : 0));
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // one log line every 1.1 s, hold the last frame for a moment, then start over
-    const id = setInterval(() => setI((x) => (x >= HD_END + 3 ? 0 : x + 1)), 1100);
-    return () => clearInterval(id);
-  }, []);
-  const n = Math.min(i, HD_END);
-  const start = Math.max(0, n - 4);
-  const lines = HD_LOG.slice(start, n + 1);
-  const added = n >= 3 ? 1 : 0; // the POST creates ticket 50,001
+  const box = useRef(null);
+  const v = useHelpdeskSim(box);
   const tiles = [
-    ['Tickets', (50000 + added).toLocaleString('en-US')],
-    ['Open', (29987 + added).toLocaleString('en-US')],
-    ['Closed 7d', '403'],
-    ['Avg close', '5.0 d'],
+    ['Tickets', v.stats.total.toLocaleString('en-US')],
+    ['Open', v.stats.open.toLocaleString('en-US')],
+    ['Closed 7d', String(v.stats.closed)],
+    ['Avg close', `${v.stats.avg.toFixed(1)} d`],
   ];
+  const last = v.log[v.log.length - 1];
   return (
-    <div className="h-full overflow-hidden rounded-xl bg-[#0f1115]">
+    <div ref={box} className="h-full overflow-hidden rounded-xl bg-[#0f1115]">
       <BrowserBar url="localhost:5173 · helpdesk" />
-      <div className="grid h-[calc(100%-32px)] grid-cols-1 gap-3 p-3 sm:grid-cols-[1.3fr_1fr] sm:p-4">
+      <div className="grid h-[calc(100%-32px)] grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4">
         <div className="flex min-w-0 flex-col gap-2.5">
           <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-            {tiles.map(([k, v]) => (
-              <div key={k} className="min-w-0 rounded-lg bg-white/[.05] px-2 py-1.5 sm:px-2.5">
+            {tiles.map(([k, val]) => (
+              <div key={k} className="min-w-0 overflow-hidden rounded-lg bg-white/[.05] px-2 py-1.5 sm:px-2.5">
                 <p className="truncate text-[9px] text-white/45 sm:text-[10px]">{k}</p>
-                <p className="mt-0.5 font-serif text-[15px] leading-tight text-white sm:text-[19px]">{v}</p>
+                <p key={val} className="mt-0.5 font-serif text-[15px] leading-tight text-white sm:text-[18px]" style={ENTER}>{val}</p>
               </div>
             ))}
           </div>
           <div className="flex flex-col gap-1.5">
-            {HD_TICKETS.map((t, j) => (
-              <div key={t.t} className={`${j > 1 ? 'hidden sm:flex' : 'flex'} items-center gap-2 rounded-md border-l-2 bg-white/[.03] px-2.5 py-[5px] ${j === 0 ? 'border-sky-400' : 'border-transparent'}`}>
+            {v.tickets.slice(0, 4).map((t, j) => (
+              <div key={t.id}
+                className={`${j > 1 ? 'hidden sm:flex' : 'flex'} items-center gap-2 rounded-md border-l-2 bg-white/[.03] px-2.5 py-[5px] transition-all duration-500 ${j === 0 ? 'border-sky-400' : 'border-transparent'} ${t.leaving ? 'translate-x-3 opacity-0' : ''}`}
+                style={t.fresh ? ENTER : undefined}>
                 <span className="truncate text-[11.5px] text-white/85">{t.t}</span>
-                <span className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[9.5px] ${HD_BADGE[t.s]}`}>{t.s}</span>
+                <span className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[9.5px] transition-colors duration-300 ${HD_BADGE[t.s]}`}>{t.s}</span>
               </div>
             ))}
           </div>
-          {/* phones: just the latest log line */}
-          <div className="mt-auto rounded-md bg-black/45 px-2.5 py-1.5 font-mono text-[10.5px] sm:hidden">
-            <LogLine key={n} l={HD_LOG[n]} fresh />
+          {/* phones: just the latest request */}
+          <div className="mt-auto rounded-md bg-black/45 px-2.5 py-1.5 font-mono text-[10px] sm:hidden">
+            <LogLine key={last.id} l={last} fresh />
           </div>
         </div>
         <div className="hidden min-w-0 flex-col rounded-lg bg-black/45 p-3 font-mono text-[10.5px] leading-[1.95] sm:flex">
-          <p className="mb-1 text-white/35">$ dotnet run · :5056</p>
-          {lines.map((l, k) => <LogLine key={start + k} l={l} fresh={start + k === n} />)}
+          <div className="mb-1 flex items-center justify-between text-white/35">
+            <span>$ dotnet run · :5056</span>
+            <span className={`inline-flex items-center gap-1.5 ${v.warm ? 'text-emerald-400/80' : 'text-amber-300/80'}`}>
+              <span className={`size-1.5 rounded-full bg-current ${v.warm ? '' : 'animate-pulse'}`} />cache {v.warm ? 'warm' : 'cold'}
+            </span>
+          </div>
+          {v.log.slice(-5).map((l) => <LogLine key={l.id} l={l} fresh={l.id === last.id} />)}
           <p className="mt-auto border-t border-white/10 pt-1.5 text-white/45">stats median <span className="text-white/80">47 ms → 1 ms</span></p>
         </div>
       </div>
