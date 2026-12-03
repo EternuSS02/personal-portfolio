@@ -129,7 +129,101 @@ function SitePreview() {
   );
 }
 
-const PREVIEW = { eol: EolPreview, lupa: LupaPreview, site: SitePreview };
+/* Helpdesk tracker: the app's dashboard, with the stats cache at work in the API log */
+const HD_TICKETS = [
+  { t: 'Laptop won’t boot', s: 'New' },
+  { t: 'Printer jams on tray 2', s: 'In progress' },
+  { t: 'Outlook keeps asking for a password', s: 'Waiting for vendor' },
+  { t: 'Post a notice on the website', s: 'Resolved' },
+];
+const HD_BADGE = {
+  New: 'bg-sky-400/15 text-sky-300',
+  'In progress': 'bg-amber-400/15 text-amber-300',
+  'Waiting for vendor': 'bg-violet-400/15 text-violet-300',
+  Resolved: 'bg-emerald-400/15 text-emerald-300',
+};
+const HD_LOG = [
+  { m: 'GET', p: '/api/stats', ms: 47, note: 'miss' },
+  { m: 'GET', p: '/api/stats', ms: 1, note: 'hit' },
+  { m: 'GET', p: '/api/stats', ms: 1, note: 'hit' },
+  { m: 'POST', p: '/api/requests', note: 'clear' },
+  { m: 'GET', p: '/api/stats', ms: 72, note: 'miss' },
+  { m: 'GET', p: '/api/stats', ms: 1, note: 'hit' },
+  { m: 'GET', p: '/api/stats', ms: 1, note: 'hit' },
+];
+const HD_NOTE = {
+  hit: ['cache hit', 'text-emerald-400'],
+  miss: ['miss', 'text-amber-300'],
+  clear: ['cache cleared', 'text-sky-300'],
+};
+const HD_END = HD_LOG.length - 1;
+function LogLine({ l, fresh }) {
+  const [note, tone] = HD_NOTE[l.note];
+  return (
+    <div className="flex items-baseline gap-2 whitespace-nowrap"
+      style={fresh ? { opacity: 0, transform: 'translateY(4px)', animation: 'ltr .35s ease forwards' } : undefined}>
+      <span className={`w-9 shrink-0 ${l.m === 'POST' ? 'text-sky-300' : 'text-emerald-400'}`}>{l.m}</span>
+      <span className="truncate text-white/75">{l.p}</span>
+      <span className="ml-auto shrink-0 text-white/55">{l.ms != null && `${l.ms} ms`}</span>
+      <span className={`shrink-0 ${tone}`}>{note}</span>
+    </div>
+  );
+}
+function HelpdeskPreview() {
+  const [i, setI] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? HD_END : 0));
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // one log line every 1.1 s, hold the last frame for a moment, then start over
+    const id = setInterval(() => setI((x) => (x >= HD_END + 3 ? 0 : x + 1)), 1100);
+    return () => clearInterval(id);
+  }, []);
+  const n = Math.min(i, HD_END);
+  const start = Math.max(0, n - 4);
+  const lines = HD_LOG.slice(start, n + 1);
+  const added = n >= 3 ? 1 : 0; // the POST creates ticket 50,001
+  const tiles = [
+    ['Tickets', (50000 + added).toLocaleString('en-US')],
+    ['Open', (29987 + added).toLocaleString('en-US')],
+    ['Closed 7d', '403'],
+    ['Avg close', '5.0 d'],
+  ];
+  return (
+    <div className="h-full overflow-hidden rounded-xl bg-[#0f1115]">
+      <BrowserBar url="localhost:5173 · helpdesk" />
+      <div className="grid h-[calc(100%-32px)] grid-cols-1 gap-3 p-3 sm:grid-cols-[1.3fr_1fr] sm:p-4">
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+            {tiles.map(([k, v]) => (
+              <div key={k} className="min-w-0 rounded-lg bg-white/[.05] px-2 py-1.5 sm:px-2.5">
+                <p className="truncate text-[9px] text-white/45 sm:text-[10px]">{k}</p>
+                <p className="mt-0.5 font-serif text-[15px] leading-tight text-white sm:text-[19px]">{v}</p>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            {HD_TICKETS.map((t, j) => (
+              <div key={t.t} className={`${j > 1 ? 'hidden sm:flex' : 'flex'} items-center gap-2 rounded-md border-l-2 bg-white/[.03] px-2.5 py-[5px] ${j === 0 ? 'border-sky-400' : 'border-transparent'}`}>
+                <span className="truncate text-[11.5px] text-white/85">{t.t}</span>
+                <span className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[9.5px] ${HD_BADGE[t.s]}`}>{t.s}</span>
+              </div>
+            ))}
+          </div>
+          {/* phones: just the latest log line */}
+          <div className="mt-auto rounded-md bg-black/45 px-2.5 py-1.5 font-mono text-[10.5px] sm:hidden">
+            <LogLine key={n} l={HD_LOG[n]} fresh />
+          </div>
+        </div>
+        <div className="hidden min-w-0 flex-col rounded-lg bg-black/45 p-3 font-mono text-[10.5px] leading-[1.95] sm:flex">
+          <p className="mb-1 text-white/35">$ dotnet run · :5056</p>
+          {lines.map((l, k) => <LogLine key={start + k} l={l} fresh={start + k === n} />)}
+          <p className="mt-auto border-t border-white/10 pt-1.5 text-white/45">stats median <span className="text-white/80">47 ms → 1 ms</span></p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const PREVIEW = { eol: EolPreview, helpdesk: HelpdeskPreview, lupa: LupaPreview, site: SitePreview };
 
 export function Projects() {
   return (

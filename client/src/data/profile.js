@@ -111,6 +111,21 @@ export const projects = [
     links: [{ label: 'Live', href: 'https://zkulturanawschod.org.pl', primary: true }],
   },
   {
+    key: 'helpdesk',
+    name: 'Helpdesk tracker',
+    tagline: 'A ticket system for IT requests: log them, prioritise them, track them to closed.',
+    status: 'In progress',
+    points: [
+      '**ASP.NET Core Web API** (.NET 10) with **EF Core** and **PostgreSQL**: tickets with category, priority and status, comments, and a full **status history** of who changed what and when.',
+      'Cut the **stats endpoint** response time from **~47 ms to ~1 ms** (median, 50,000 tickets) by adding an **in-memory cache** that’s cleared whenever a ticket changes.',
+      '**React + Tailwind CSS** front end: filterable ticket list, a detail view with an activity timeline, status changes, comments and a stats panel that refreshes after every change.',
+      'Seeded **50,000 test tickets** with SQL to measure on realistic volume, and added a **mock API mode** so the front end runs with no backend or database.',
+      'Built with **feature branches and pull requests**, with before/after measurements written up in the PR.',
+    ],
+    stack: ['C#', 'ASP.NET Core', 'EF Core', 'PostgreSQL', 'React', 'Tailwind CSS', 'Docker'],
+    links: [{ label: 'Code', href: 'https://github.com/EternuSS02/helpdesk-tracker', primary: true }],
+  },
+  {
     key: 'lupa',
     name: 'Lupa',
     tagline: 'A brand and marketing studio for local businesses in Chełm and Lubelskie.',
