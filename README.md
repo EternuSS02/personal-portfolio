@@ -8,7 +8,7 @@ client/            React app (Vite, Tailwind CSS v4)
   src/data/icons.js     brand icons (devicon / simple-icons)
   src/components/       sections and UI
   public/               put your photo and cycling photos here
-server/index.js    Express: serves the built site + /api/views + /api/contact
+server/index.js    Express: serves the built site + /api/views, /api/contact, /api/github, /api/coding
 ```
 
 ## Run it
@@ -38,6 +38,22 @@ Empty values are hidden automatically.
 - **Dates:** fill `dates` on each experience entry.
 - **Komoot:** set `profileUrl`, `pr.value` (e.g. `'112'`) and an optional `note`.
   Put up to 4 photos in `client/public/cycling/` and list them in `photos`.
+
+- **Hero line:** `hero.main` is the handwritten title, `hero.roles` rotate after the "&".
+- **Resume:** put a PDF in `client/public/` and set `resume` to its file name. A CV button appears in the hero.
+- **Globe:** the ASCII globe at the bottom draws from `src/data/land-mask.js` (3° world land map).
+
+## GitHub activity
+
+`/api/github` fetches your contribution calendar, caches it for an hour, and the section
+draws the heatmap from it. No key needed. Set `githubStats: true` in profile.js to also show
+streak, active days, busiest day and total. In GitHub, turn on
+Settings → Public profile → **Include private contributions** so work in private repos counts.
+
+The **Online / Offline** line and **Yesterday coded** come from `/api/coding` (WakaTime).
+Install the WakaTime extension in VS Code on your home PC, put your WakaTime API key in
+`.env` as `WAKATIME_API_KEY`, and the line appears. Only online/offline, the editor name
+and yesterday's total are sent to the browser.
 
 ## Contact form email
 
