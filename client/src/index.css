@@ -66,7 +66,7 @@ body {
 b, strong { color: var(--ink); font-weight: 600; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
 
-/* Dashed frame lines that run edge to edge, like an engineer's notebook */
+/* Dashed frame lines that run edge to edge */
 .frame { position: relative; max-width: 760px; margin-inline: auto; border-inline: 1px dashed var(--dash); }
 .sec { position: relative; padding: 72px 40px; }
 .sec::after { content: ""; position: absolute; left: calc(50% - 50vw); width: 100vw; bottom: 0; border-bottom: 1px dashed var(--dash); pointer-events: none; }
