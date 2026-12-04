@@ -99,7 +99,16 @@ export function Nav({ theme, onSearch }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/75 backdrop-blur-xl backdrop-saturate-150">
       <div className="mx-auto flex h-14 max-w-[960px] items-center gap-2 px-3 sm:px-4">
-        <a href="#about" className="font-serif text-[22px] leading-none pr-3 mr-1 border-r border-line hover:text-accent transition-colors" aria-label="Back to top">{profile.initials}</a>
+        {/* Logo: the handwritten K + yellow underline from the favicon (no tile, so it follows the theme) */}
+        <a href="#about" aria-label="Back to top"
+          className="mr-1 flex h-9 items-center border-r border-line pl-0.5 pr-3.5 font-[family-name:var(--font-hand)] text-[30px] font-semibold leading-none transition-colors hover:text-accent">
+          <span className="relative -translate-y-[3px]">
+            K
+            <svg aria-hidden="true" viewBox="0 0 40 6" className="absolute -bottom-[4px] -left-[4px] h-[6px] w-[calc(100%+8px)] overflow-visible">
+              <path d="M0 4 C 10 0, 22 0, 30 2.5 S 38 5, 40 1" fill="none" stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" />
+            </svg>
+          </span>
+        </a>
         <nav ref={wrap} className="no-scrollbar relative flex flex-1 items-center gap-0.5 overflow-x-auto [mask-image:linear-gradient(to_right,#000_85%,transparent)] sm:[mask-image:none]" aria-label="Sections">
           <span aria-hidden="true" className="absolute top-1/2 h-8 -translate-y-1/2 rounded-lg bg-card-2 ring-1 ring-line transition-all duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
             style={{ left: pill.x, width: pill.w, opacity: pill.show ? 1 : 0 }} />
