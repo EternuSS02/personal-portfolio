@@ -1,5 +1,5 @@
 // Kacper Orłowski — portfolio server (Node.js + Express)
-// Serves the built React app and small APIs: views, contact form, GitHub activity and coding status.
+// Serving React app & APIs
 import express from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -27,7 +27,7 @@ app.use((req, res, next) => {
 
 await fs.mkdir(DATA_DIR, { recursive: true });
 
-// ── Views: one count per visitor every 12 h. IPs are hashed with a daily salt and never stored on disk.
+// Views counter - one count per visitor every 12h. IPs hashed with daily salt.
 let views = 0;
 try { views = JSON.parse(await fs.readFile(VIEWS_FILE, 'utf8')).views || 0; } catch {}
 const seen = new Map();
@@ -43,7 +43,7 @@ app.post('/api/views', (req, res) => {
   res.json({ views });
 });
 
-// ── Contact: validated, rate limited, honeypot. Sends mail when SMTP is configured, always keeps a copy in data/messages.jsonl.
+// Contact form - honeypot, when SMTP configured sends mail, without it stored a local copy of messages in data/messages.jsonl
 const hits = new Map();
 const limited = (req) => {
   const id = visitor(req), now = Date.now();
@@ -87,8 +87,7 @@ app.post('/api/contact', async (req, res) => {
   }
 });
 
-// ── GitHub activity: the contribution calendar, cached for an hour so visitors cost at most
-//    one request an hour. Serves the last good copy if the calendar API is down.
+// GitHub activity - cached for an hour. Last good copy if the calendar API is down
 const GH_USER = process.env.GITHUB_USER || 'EternuSS02';
 let gh = { data: null, at: 0 };
 app.get('/api/github', async (req, res) => {
@@ -105,15 +104,11 @@ app.get('/api/github', async (req, res) => {
     res.status(502).json({ error: 'GitHub data unavailable' });
   }
 });
+// WakaTime activity status - Updates every 15 minutes
+// The API keys for the extension are write-only (not server side), reading needs OAuth.
+// Token is saved in server/data/wakatime.json, and it's already git-ignored so dont worry.
+// For tutorial look in .env.example/
 
-// ── Coding status via WakaTime: "Online" if the editor sent activity in the last 15 minutes,
-//    the editor's name, and yesterday's total. No project or file names leave the server.
-//
-//    WakaTime API keys are write-only (they're for editor plugins), so reading needs OAuth.
-//    One-time setup: create an app at wakatime.com/apps with the redirect URI
-//    http://localhost:3001/api/coding/callback, put its id and secret in .env, start the server
-//    and open http://localhost:3001/api/coding/login. The token is saved in server/data/wakatime.json
-//    (git-ignored) and renewed automatically.
 const WT = { id: process.env.WAKATIME_CLIENT_ID, secret: process.env.WAKATIME_CLIENT_SECRET };
 const WT_FILE = path.join(DATA_DIR, 'wakatime.json');
 const WT_REDIRECT = `http://localhost:${PORT}/api/coding/callback`;
@@ -142,13 +137,13 @@ const wtGet = async (url) => {
   return r;
 };
 
-// Login only works from this computer and not in production, so nobody else can connect their account.
+// Login only works on your own PC, never in production - nobody else can connect their account
 const onThisPc = (req) => process.env.NODE_ENV !== 'production' && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 let wtState = null;
 app.get('/api/coding/login', (req, res) => {
   if (!WT.id || !WT.secret) return res.status(400).send('Add WAKATIME_CLIENT_ID and WAKATIME_CLIENT_SECRET to .env first, then restart.');
   if (!onThisPc(req)) return res.status(403).send('Only available on localhost.');
-  wtState = crypto.randomBytes(16).toString('hex'); // proves the callback belongs to this login
+  wtState = crypto.randomBytes(16).toString('hex'); // callback belongs to login
   const q = new URLSearchParams({ client_id: WT.id, response_type: 'code', redirect_uri: WT_REDIRECT, scope: 'read_summaries,read_heartbeats', state: wtState });
   res.redirect(`https://wakatime.com/oauth/authorize?${q}`);
 });
@@ -206,7 +201,7 @@ app.get('/api/coding', async (req, res) => {
   }
 });
 
-// ── Front end
+// Front end
 app.use(express.static(DIST, { maxAge: '7d', index: false, setHeaders: (res, p) => p.endsWith('.html') && res.set('Cache-Control', 'no-cache') }));
 app.get(/^(?!\/api\/).*/, (req, res) => res.sendFile(path.join(DIST, 'index.html'), (err) => err && res.status(404).send('Run "npm run build" first.')));
 
