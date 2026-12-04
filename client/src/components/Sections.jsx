@@ -168,7 +168,7 @@ function Job({ job }) {
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex items-start gap-4">
-        <LogoTile text={job.logo} bg={job.logoBg} size={56} />
+        <LogoTile text={job.logo} bg={job.logoBg} img={job.logoImg} size={56} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h3 className="font-serif text-[24px] leading-[1.1] sm:text-[26px]">{job.title}</h3>

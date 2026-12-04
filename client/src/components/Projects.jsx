@@ -14,18 +14,16 @@ function BrowserBar({ url, dark = true }) {
 
 /* Ex Oriente Lux House Gigs */
 function Vinyl({ size = 132 }) {
+  // Same record as the one on zkulturanawschod.org.pl: fine grooves, a light rim and the logo as the label
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <div className="absolute inset-0 rounded-full shadow-[0_18px_40px_rgba(0,0,0,.6)] [animation:spin_5s_linear_infinite]"
-        style={{ background: 'conic-gradient(from 30deg, rgba(255,255,255,.10), transparent 15%, transparent 50%, rgba(255,255,255,.08) 65%, transparent 80%), repeating-radial-gradient(circle, #0c0c0c 0 2px, #1b1b1b 2px 3.5px)' }}>
-        <div className="absolute inset-[33%] grid place-items-center rounded-full bg-[radial-gradient(circle,#e3bd62,#a57b2a)] ring-4 ring-black/30">
-          <span className="text-[9px] font-semibold tracking-[.15em] text-[#2a1a05]">EOL</span>
-          <span className="absolute size-1.5 rounded-full bg-black/70" />
-        </div>
+      <div className="absolute inset-0 grid place-items-center rounded-full [animation:spin_5s_linear_infinite]"
+        style={{
+          background: 'radial-gradient(circle, transparent 0 95.6%, rgba(255,255,255,.09) 96.2%, transparent 97.2%), repeating-radial-gradient(circle, #121212 0 1px, #1d1d1d 1.6px 2.4px, #141414 3px)',
+          boxShadow: '0 12px 32px rgba(0,0,0,.35), inset 0 0 0 2px #000',
+        }}>
+        <img src="logos/eolhg.png" alt="" draggable="false" className="w-1/2 select-none" />
       </div>
-      <svg className="absolute -right-5 -top-3 w-[46%] origin-top-right rotate-[4deg] drop-shadow" viewBox="0 0 60 80" aria-hidden="true">
-        <circle cx="50" cy="8" r="7" fill="#9a9a9a" /><path d="M50 8 L44 58 L34 70" stroke="#cfcfcf" strokeWidth="3" fill="none" strokeLinecap="round" /><rect x="28" y="66" width="12" height="8" rx="2" fill="#7a7a7a" transform="rotate(-35 34 70)" />
-      </svg>
     </div>
   );
 }
@@ -40,7 +38,7 @@ function EolPreview() {
           <p className="font-serif text-[26px] leading-[0.95] text-[#f3e7cf] sm:text-[40px]">Ex Oriente Lux<br /><i className="text-[#d8b25c]">House Gigs</i></p>
           <span className="mt-4 inline-block rounded-full border border-[#c9a24a]/50 px-3 py-1 text-[10.5px] text-[#e8d6ae]">Koncerty →</span>
         </div>
-        <div className="origin-right scale-[.78] sm:scale-100"><Vinyl size={128} /></div>
+        <div className="origin-right scale-[.8] sm:scale-100"><Vinyl size={150} /></div>
       </div>
     </div>
   );

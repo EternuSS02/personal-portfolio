@@ -171,7 +171,7 @@ export function Personal() {
           <Reveal key={r.org}>
             <Card className="p-6 sm:p-7">
               <div className="flex flex-wrap items-start gap-4">
-                <LogoTile text={r.logo} bg={r.logoBg} />
+                <LogoTile text={r.logo} bg={r.logoBg} img={r.logoImg} />
                 <div className="min-w-[180px] flex-1">
                   <h3 className="font-serif text-[27px] leading-[1.1]">
                     {r.title}

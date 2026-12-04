@@ -1,0 +1,29 @@
+<svg viewBox="0 0 1244 1347" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;">
+    <g transform="matrix(1,0,0,1,-618.184605,-863.607089)">
+        <g id="lOGO" transform="matrix(1,0,0,1,243.63286,-20.983909)">
+            <g transform="matrix(1.001646,0,0,1.019106,-0.553106,-37.425857)">
+                <rect x="374.488" y="1712.32" width="1241.901" height="488.312" style="fill:rgb(8,22,51);"/>
+            </g>
+            <path d="M581.867,1708.344L580.851,884.591L1207.298,887.49L1410.894,1050.739L1410.988,1708.832L581.867,1708.344Z" style="fill:rgb(8,22,51);"/>
+            <path d="M625.192,1132.941L1196.058,1130.825L1370.897,1266.633L1372.219,1132.611L1197.403,993.626L625.258,993.626L625.192,1132.941Z" style="fill:white;stroke:black;stroke-width:1px;"/>
+            <g transform="matrix(1,0,0,1,0,443)">
+                <path d="M625.192,1132.941L1196.058,1130.825L1370.897,1266.633L1372.219,1132.611L1197.403,993.626L625.258,993.626L625.192,1132.941Z" style="fill:white;stroke:black;stroke-width:1px;"/>
+            </g>
+            <g transform="matrix(1,0,0,1,0,222)">
+                <path d="M625.192,1132.941L1196.058,1130.825L1370.897,1266.633L1372.219,1132.611L1197.403,993.626L625.258,993.626L625.192,1132.941Z" style="fill:white;"/>
+            </g>
+            <g transform="matrix(1.190379,0,0,1.190379,-74.977894,-497.230561)">
+                <text x="394.666px" y="2186.042px" style="font-family:'Arial-BoldMT', 'Arial', sans-serif;font-weight:700;font-size:499.813px;fill:white;">c</text>
+            </g>
+            <g transform="matrix(0.704217,0,0,0.704217,417.139261,570.121616)">
+                <text x="394.666px" y="2186.042px" style="font-family:'Arial-BoldMT', 'Arial', sans-serif;font-weight:700;font-size:627.635px;fill:white;">H</text>
+            </g>
+            <g transform="matrix(0.697407,0,0,0.697407,706.432099,584.500133)">
+                <text x="394.666px" y="2186.042px" style="font-family:'Arial-BoldMT', 'Arial', sans-serif;font-weight:700;font-size:627.635px;fill:white;">S</text>
+            </g>
+            <g transform="matrix(0.711184,0,0,0.711184,961.944415,556.45757)">
+                <text x="394.666px" y="2186.042px" style="font-family:'Arial-BoldMT', 'Arial', sans-serif;font-weight:700;font-size:627.635px;fill:white;">M</text>
+            </g>
+        </g>
+    </g>
+</svg>

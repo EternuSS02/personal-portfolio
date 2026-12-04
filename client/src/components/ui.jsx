@@ -113,7 +113,13 @@ export function Badge({ children, tone = 'default' }) {
   );
 }
 
-export function LogoTile({ text, bg, size = 46 }) {
+export function LogoTile({ text, bg, img, size = 46 }) {
+  if (img) return (
+    // padding in px from the tile size (a % padding would be measured from the parent's width)
+    <div className="shrink-0 rounded-xl bg-white ring-1 ring-black/10" style={{ width: size, height: size, padding: Math.round(size * 0.12) }}>
+      <img src={img} alt="" draggable="false" className="size-full object-contain" />
+    </div>
+  );
   return (
     <div className="grid place-items-center rounded-xl text-white font-semibold shadow-inner shrink-0 ring-1 ring-white/10"
       style={{ width: size, height: size, background: bg, fontSize: text.length > 2 ? 12.5 : 16 }}>

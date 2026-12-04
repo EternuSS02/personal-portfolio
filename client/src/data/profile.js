@@ -68,9 +68,10 @@ export const skills = [
 
 export const experience = [
   {
-    title: 'Technical Reference Specialist',
+    title: 'IT Specialist',
     org: 'Chełmska Spółdzielnia Mieszkaniowa',
     logo: 'ChSM',
+    logoImg: 'logos/chsm.svg',
     logoBg: 'linear-gradient(135deg,#2f7d5b,#1b4d38)',
     type: 'Full-time',
     dates: 'Jan 2025 – Present',
@@ -89,6 +90,7 @@ export const experience = [
     title: 'Logistics Specialist',
     org: 'Mondi Dorohusk',
     logo: 'M',
+    logoImg: 'logos/mondi.svg',
     logoBg: 'linear-gradient(135deg,#1673d1,#0b3f7a)',
     type: 'SAP pilot',
     dates: 'Apr 2024 – Sep 2024',
@@ -166,11 +168,9 @@ export const projects = [
 
 export const highlights = [
   { big: 'S/4HANA', sub: 'SAP · Mondi Dorohusk', title: 'Feature pilot site', text: 'First site to run a new local outsourcing feature; worked with global IT in Poland and Vietnam to make it work.', year: '2024' },
-  { big: '1', unit: ' site live', count: 1, sub: 'zkulturanawschod.org.pl', title: 'Production website', text: 'Build, hosting, domain, SSL, mail and SEO, end to end.', year: '2026' },
-  { big: '2', unit: ' in the making', count: 2, sub: 'Lupa · this portfolio', title: 'Sites in progress', text: 'A studio landing page and a React + Express portfolio.', year: '2026' },
+  { big: '2', unit: ' sites live', count: 2, sub: 'EOLHG · this portfolio', title: 'Production websites', text: 'The foundation site, built end to end (hosting, domain, SSL, mail, SEO), and this portfolio on Vercel.', year: '2026' },
+  { big: '2', unit: ' in the making', count: 2, sub: 'Lupa · helpdesk tracker', title: 'Projects in progress', text: 'A studio landing page and an ASP.NET Core + React ticket system.', year: '2026' },
   { big: '1st line', sub: 'Helpdesk', title: 'Whole cooperative', text: 'The go-to person when hardware, software or printers stop working.', year: '' },
-  { big: 'Joomla', sub: 'Cooperative website', title: 'Website maintenance', text: 'Notices, documents and announcements kept current for residents.', year: '' },
-  { big: '2nd', unit: ' year', count: 2, sub: 'WSB-NLU, Nowy Sącz', title: 'Informatics', text: 'Business Application Programmer track: C#, Python, SQL.', year: '' },
 ];
 
 export const personal = {
@@ -185,12 +185,13 @@ export const personal = {
   },
   roles: [
     {
-      title: 'Co-organiser',
+      title: 'Co-host',
       org: 'Fundacja Ex Oriente Lux House Gigs',
       logo: 'EOL',
+      logoImg: 'logos/eolhg.png',
       logoBg: 'linear-gradient(135deg,#c9a24a,#7a5a1e)',
       tag: 'Foundation',
-      text: 'Run **home concerts** with my dad: pay-what-you-want evenings where a hat goes round instead of tickets. I own everything digital, from the website to the playlists.',
+      text: 'Co-host **house concerts** with my dad: small, up-close evenings with live music. I built the foundation’s **website** and keep it running.',
     },
   ],
   extras: [
