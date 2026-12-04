@@ -12,7 +12,7 @@ function BrowserBar({ url, dark = true }) {
   );
 }
 
-/* Ex Oriente Lux: the site's own spinning vinyl */
+/* Ex Oriente Lux House Gigs */
 function Vinyl({ size = 132 }) {
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
@@ -46,7 +46,7 @@ function EolPreview() {
   );
 }
 
-/* Lupa: a magnifying glass that sweeps the page and brings it into focus */
+/* Lupa */
 function LupaPreview() {
   const box = useRef(null);
   const [p, setP] = useState({ x: 50, y: 50 });
@@ -93,7 +93,7 @@ function LupaPreview() {
   );
 }
 
-/* This portfolio: a dev server booting in a terminal */
+/* This portfolio */
 const TERM = [
   { t: '$ npm run dev', c: 'text-white' },
   { t: '  ➜  client   http://localhost:5173', c: 'text-emerald-400' },
@@ -129,10 +129,7 @@ function SitePreview() {
   );
 }
 
-/* Helpdesk tracker: a live simulation of the app.
-   At random intervals a ticket is created, picked up, resolved or commented on. Every change
-   goes through the same requests the real API has, clears the stats cache, and the dashboard
-   refetches (a slow "miss"); between changes the stats come from the cache in ~1 ms. */
+/* Helpdesk tracker: */
 const HD_TITLES = [
   'Laptop won’t boot', 'Printer jams on tray 2', 'Outlook keeps asking for a password', 'Scanner sends blank PDFs',
   'Monitor flickers after update', 'New staff account needed', 'Toner low on 2nd floor MFP', 'VPN won’t connect from home',
@@ -182,7 +179,7 @@ function useHelpdeskSim(boxRef) {
     const show = () => setView({ ...s, tickets: s.tickets.map((t) => ({ ...t })), stats: { ...s.stats }, log: s.log.slice(-6) });
     const log = (m, p, kind, ms) => s.log.push({ id: ++s.seq, m, p, kind, ms });
 
-    // a write changed the data: the API clears the stats cache, then the dashboard refetches
+   
     const changed = () => {
       s.warm = false;
       later(500, () => {
@@ -203,7 +200,7 @@ function useHelpdeskSim(boxRef) {
         const used = new Set(open.map((t) => t.t));
         const t = { id: s.nextId++, t: pick(HD_TITLES.filter((x) => !used.has(x))), s: 'New', fresh: true };
         s.tickets.unshift(t);
-        later(600, () => { t.fresh = false; show(); }); // entry animation done
+        later(600, () => { t.fresh = false; show(); }); 
         pending = { ...pending, total: pending.total + 1, open: pending.open + 1 };
         log('POST', '/api/requests', 'clear');
         changed();
@@ -221,11 +218,11 @@ function useHelpdeskSim(boxRef) {
         pending = { ...pending, open: pending.open - 1, closed: pending.closed + 1, avg: Math.min(5.4, Math.max(4.6, Math.round((pending.avg + (Math.random() - 0.5) * 0.2) * 10) / 10)) };
         log('PATCH', `/api/requests/${t.id}/status`, 'clear');
         changed();
-        // resolved tickets leave the open queue
+     
         later(1400, () => { t.leaving = true; show(); later(450, () => { s.tickets = s.tickets.filter((x) => x !== t); show(); }); });
       } else if (kind === 'comment') {
         const t = pick(open);
-        log('POST', `/api/requests/${t.id}/comments`, 'saved'); // comments don't touch the stats, so the cache stays
+        log('POST', `/api/requests/${t.id}/comments`, 'saved'); 
       } else {
         log('GET', '/api/stats', 'hit', Math.random() < 0.8 ? 1 : 2);
       }
@@ -287,7 +284,7 @@ function HelpdeskPreview() {
               </div>
             ))}
           </div>
-          {/* phones: just the latest request */}
+     
           <div className="mt-auto rounded-md bg-black/45 px-2.5 py-1.5 font-mono text-[10px] sm:hidden">
             <LogLine key={last.id} l={last} fresh />
           </div>
