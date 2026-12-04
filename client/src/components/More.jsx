@@ -409,7 +409,6 @@ function landAt(lat, lon) {
   );
 }
 const PIN = { lat: 51.14, lon: 23.47 }; // Chełm
-let busyFrame = -1;
 
 function GlobeCanvas() {
   const ref = useRef(null);
@@ -572,11 +571,7 @@ function GlobeCanvas() {
       const dt = last ? Math.min(now - last, 50) : 16; // capped, so coming back from another tab doesn't jump
       last = now;
       if (!drag) rot += dt * SPEED;
-      if (drag || (now - lastDraw >= FRAME - 2 && busyFrame !== now)) {
-        busyFrame = now;
-        lastDraw = now;
-        draw(now);
-      }
+      if (drag || now - lastDraw >= FRAME - 2) { lastDraw = now; draw(now); }
     };
     const start = () => {
       if (!raf && !reduce) {
@@ -802,16 +797,7 @@ export function Footer() {
       }
       ctx.globalAlpha = 1;
     };
-    let lastDraw = 0;
-    const loop = (now) => {
-      // slow waves: 30 fps is plenty and leaves room for the globe above
-      raf = requestAnimationFrame(loop);
-      if (now - lastDraw >= 1000 / 30 - 2 && busyFrame !== now) {
-        busyFrame = now;
-        lastDraw = now;
-        draw(now / 1000);
-      }
-    };
+       const loop = (now) => { raf = requestAnimationFrame(loop); draw(now / 1000); }; 
     // animate only while on screen, without measuring the page every frame
     const io = new IntersectionObserver(([e]) => {
       if (reduce) return;
