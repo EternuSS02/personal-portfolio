@@ -24,7 +24,6 @@ export const profile = {
   },
 };
 
-// Hero line: "I'm a [main] & [rotating]". main is handwritten and stays; roles rotate after the "&".
 export const hero = {
   main: 'Software Developer',
   roles: ['IT Support Specialist', 'Web Developer', 'UI/UX Designer'],
@@ -178,7 +177,7 @@ export const personal = {
   cycling: {
     app: 'Komoot',
     sport: 'Cycling',
-    profileUrl: '', // your Komoot profile link
+    profileUrl: '', // Komoot profile link
     pr: { value: '120', unit: 'km', label: 'Longest ride' },
     note: 'in 4 h 15 min · 28.2 km/h average',
     // Drop photos into client/public/cycling/ and list them here, e.g. ['cycling/1.jpg', ...]
