@@ -4,7 +4,7 @@ import { PenTool, Briefcase, Code2, Layers, Triangle, Mountain, Circle, Check, B
 const Lucide = { PenTool, Briefcase, Code2, Layers, Triangle, Mountain, Circle, Check, Bike };
 import { icons } from '../data/icons.js';
 
-/* ── Icon: brand key from icons.js, or "lu:Name" for a lucide icon ── */
+/* Icon: brand key from icons.js, or "lu:Name" for a lucide icon */
 export function Icon({ name, size = 18, color, className = '' }) {
   if (!name) return null;
   if (name.startsWith('lu:')) {
@@ -22,15 +22,13 @@ export function Icon({ name, size = 18, color, className = '' }) {
   );
 }
 
-/* ── Rich text: **bold** markup → <b> ── */
 export function Rich({ text }) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
     p.startsWith('**') ? <b key={i}>{p.slice(2, -2)}</b> : <span key={i}>{p}</span>
   );
 }
 
-/* ── In-view detection ──
-   Geometry-based (not IntersectionObserver) so it behaves the same in iframes, after
+/* In-view detection Geometry-based (not IntersectionObserver) so it behaves the same in iframes, after
    scroll restoration and when the tab was hidden on load. One shared loop for all elements. */
 const watched = new Map();
 let loop = 0;
@@ -58,7 +56,7 @@ export function useInView(ref, cb) {
   useEffect(() => (ref.current ? whenInView(ref.current, cb) : undefined), []);
 }
 
-/* ── Reveal on scroll ── */
+/* Reveal on scroll */
 export function useReveal() {
   const ref = useRef(null);
   useInView(ref, () => ref.current?.classList.add('in'));
@@ -69,7 +67,7 @@ export function Reveal({ as: Tag = 'div', delay = 0, className = '', children, .
   return <Tag ref={ref} className={`reveal ${className}`} style={{ '--d': `${delay}ms` }} {...rest}>{children}</Tag>;
 }
 
-/* ── Section shell with dashed rule and corner dots ── */
+
 export function Section({ id, title, children, className = '' }) {
   return (
     <section id={id} className={`sec ${className}`}>
@@ -82,7 +80,7 @@ export function Section({ id, title, children, className = '' }) {
   );
 }
 
-/* ── Spotlight card: tracks cursor for the glowing border ── */
+/* Spotlight card: tracks cursor for the glowing border */
 export function Card({ className = '', children, as: Tag = 'div', ...rest }) {
   const onMove = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -124,7 +122,7 @@ export function LogoTile({ text, bg, size = 46 }) {
   );
 }
 
-/* ── Toasts ── */
+
 const ToastCtx = createContext(() => {});
 export const useToast = () => useContext(ToastCtx);
 export function ToastProvider({ children }) {
