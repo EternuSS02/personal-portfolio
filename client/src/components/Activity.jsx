@@ -19,7 +19,7 @@ function fromSnapshot() {
   return { contributions: out, asOf: snapshot.asOf };
 }
 
-/* 1. our Express API (cached on the server)  2. the public APIs directly  3. the saved snapshot */
+/* 1. Express API (cached on the server)  2. the public APIs directly  3. the saved snapshot */
 async function loadGithub(user) {
   try {
     const r = await fetch('/api/github');
@@ -33,7 +33,7 @@ async function loadGithub(user) {
   return fromSnapshot();
 }
 
-/* Online/offline + yesterday's coding time from the server (WakaTime). Hidden until it answers. */
+/* WakaTime deafulting to hidden if no answer from API */
 function useCoding() {
   const [c, setC] = useState(null);
   useEffect(() => {
@@ -69,7 +69,7 @@ function toWeeks(days) {
   const cells = Array(new Date(utc(days[0].date)).getUTCDay()).fill(null).concat(days);
   const weeks = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-  // month label goes on the first week whose Saturday is in a new month
+
   let prev = '';
   const months = weeks.map((w, wi) => {
     if (wi > weeks.length - 3) return null;
@@ -132,7 +132,7 @@ export function Activity() {
     return { ...toWeeks(data.contributions), stats: summarize(data.contributions) };
   }, [data]);
 
-  // phones scroll the calendar sideways: start at the most recent weeks
+  // sideways scroll on mobile
   useEffect(() => { const el = scroller.current; if (el && el.scrollWidth - el.clientWidth > 40) el.scrollLeft = el.scrollWidth; }, [view]);
 
   const cols = view ? view.weeks.length : 53;
