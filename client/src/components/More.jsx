@@ -192,8 +192,7 @@ export function Contact() {
 
 /* ───────────── Based in: ASCII hologram globe with Poland marked ─────────────
    Each character cell is projected onto a tilted sphere and looked up in a 3° land mask.
-   Land gets a brightness ramp, the ocean a sparse dot grid, a scanline sweeps down,
-   and a pulsing pin marks Poland (52°N 19°E). Drag sideways to spin it. */
+   Land gets a brightness ramp, the ocean a sparse dot grid, a scanline sweeps down. */
 const LAND = (() => {
   const bits = new Uint8Array(120 * 60);
   for (let i = 0; i < LAND_HEX.length; i++) {
@@ -211,8 +210,6 @@ function landAt(lat, lon) {
   return (LAND[ra + xa] * (1 - tx) + LAND[ra + xb] * tx) * (1 - ty) + (LAND[rb + xa] * (1 - tx) + LAND[rb + xb] * tx) * ty;
 }
 const PIN = { lat: 51.14, lon: 23.47 }; // Chełm
-// The globe and the footer both redraw at 30 fps. They take turns on alternate frames,
-// so no single frame has to paint both (that was the occasional stutter).
 let busyFrame = -1;
 
 function GlobeCanvas() {
@@ -365,9 +362,7 @@ export function BasedIn() {
   );
 }
 
-/* ───────────── Footer: dotted ridge with a low sun ─────────────
-   Same dot language as the page background, drawn as a moving mountain line.
-   Dots lift and warm up around the cursor. */
+/* ───────────── Footer: dotted ridge ──────────── */
 export function Footer() {
   const ref = useRef(null);
   useEffect(() => {
