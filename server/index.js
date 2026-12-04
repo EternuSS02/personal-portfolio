@@ -37,6 +37,7 @@ let saveTimer;
 const saveViews = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => fs.writeFile(VIEWS_FILE, JSON.stringify({ views })).catch(console.error), 500); };
 
 app.get('/api/views', (req, res) => res.json({ views }));
+app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.post('/api/views', (req, res) => {
   const id = visitor(req), now = Date.now();
   if (!seen.has(id) || now - seen.get(id) > 12 * 3600e3) { seen.set(id, now); views++; saveViews(); }
