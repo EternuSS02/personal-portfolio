@@ -166,11 +166,11 @@ export const projects = [
     status: 'Live',
     points: [
       '**React + Vite** front end styled with **Tailwind CSS**: command palette, theme transitions, a canvas animation and scroll-driven motion.',
-      '**Node.js + Express API**: a validated contact endpoint with rate limiting and a spam honeypot, plus a view counter that never stores IP addresses.',
+      '**Node.js + Express API** that runs locally and as **Vercel Functions**, with data in **Upstash Redis**: a validated contact endpoint with rate limiting and a spam honeypot, plus a view counter that never stores IP addresses.',
       'Containerised with **Docker** and checked on every push by a **GitHub Actions** CI pipeline that builds the app and smoke-tests the API.',
       'Fully responsive, keyboard accessible and respectful of reduced-motion settings.',
     ],
-    stack: ['JavaScript', 'React', 'Vite', 'Node.js', 'Express', 'Tailwind CSS', 'Docker', 'GitHub Actions', 'Vercel'],
+    stack: ['JavaScript', 'React', 'Vite', 'Node.js', 'Express', 'Tailwind CSS', 'Docker', 'GitHub Actions', 'Vercel', 'Redis'],
     links: [],
   },
 ];

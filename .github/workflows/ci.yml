@@ -19,11 +19,12 @@ jobs:
       - run: npm ci
       - run: npm --prefix client ci
       - run: npm run build
-      - run: node --check server/index.js
+      - run: node --check server/index.js && node --check server/app.js && node --check api/index.js
       - name: Smoke-test the API
         run: |
           PORT=3001 node server/index.js &
           sleep 2
+          curl -fsS localhost:3001/api/health | grep -q '"ok":true'
           curl -fsS localhost:3001/api/views
           curl -fsS -X POST -H 'Content-Type: application/json' \
             -d '{"name":"CI","email":"ci@example.com","message":"Hello from the CI pipeline"}' \
