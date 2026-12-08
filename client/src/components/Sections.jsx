@@ -103,7 +103,7 @@ export function Hero({ views }) {
           </Reveal>
           <Reveal as="p" delay={320} className="mt-2 max-w-[56ch] text-[15.5px] leading-[1.7] text-mute"><Rich text={hero.line} /></Reveal>
           <Reveal delay={380} className="mt-7 flex flex-wrap gap-2">
-            <Social href={profile.socials.linkedin} label="LinkedIn"><span className="text-[#0a66c2]"><Icon name="linkedin" size={19} /></span></Social>
+            <Social href={profile.socials.linkedin} label="LinkedIn"><Icon name="linkedin" size={19} className="text-[#0a66c2]" /></Social>
             <Social href={profile.socials.github} label="GitHub"><Icon name="github" size={19} /></Social>
             <Social href={profile.socials.instagram} label="Instagram"><Icon name="instagram" size={19} /></Social>
             <Social href={profile.socials.fiverr} label="Fiverr"><Icon name="fiverr" size={28} /></Social>

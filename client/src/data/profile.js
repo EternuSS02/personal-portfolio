@@ -34,25 +34,36 @@ export const hero = {
 // Icon keys refer to src/data/icons.js (brand) or lucide names prefixed with "lu:".
 export const skills = [
   { group: 'Core', items: [
-    { name: 'UI/UX Design', icon: 'lu:PenTool', color: '#f472b6' },
-    { name: 'Business Applications', icon: 'lu:Briefcase', color: '#38bdf8' },
+    { name: 'IT Support', icon: 'lu:Headset', color: '#34d399' },
     { name: 'Software Development', icon: 'lu:Code2', color: '#a78bfa' },
+    { name: 'Business Applications', icon: 'lu:Briefcase', color: '#38bdf8' },
+    { name: 'UI/UX Design', icon: 'lu:PenTool', color: '#f472b6' },
   ]},
   { group: 'Languages', items: [
-    { name: 'C++', icon: 'cplusplus' },
     { name: 'C#', icon: 'csharp' },
+    { name: 'JavaScript', icon: 'javascript' },
     { name: 'Python', icon: 'python' },
+    { name: 'C++', icon: 'cplusplus' },
     { name: 'Java', icon: 'java' },
   ]},
   { group: 'Web', items: [
     { name: 'React', icon: 'react' },
     { name: 'Node.js', icon: 'nodejs' },
+    { name: 'Express', icon: 'express' },
+    { name: 'ASP.NET Core', icon: 'lu:Server', color: '#8b5cf6' },
     { name: 'Tailwind CSS', icon: 'tailwind' },
-    { name: 'Bootstrap', icon: 'bootstrap' },
+    { name: 'WordPress', icon: 'wordpress' },
   ]},
   { group: 'Databases', items: [
+    { name: 'SQL', icon: 'lu:Database', color: '#94a3b8' },
     { name: 'PostgreSQL', icon: 'postgresql' },
     { name: 'MongoDB', icon: 'mongodb' },
+  ]},
+  { group: 'Tools', items: [
+    { name: 'Git & GitHub', icon: 'github' },
+    { name: 'Docker', icon: 'lu:Container', color: '#2496ed' },
+    { name: 'SAP S/4HANA', icon: 'sap' },
+    { name: 'Windows', icon: 'lu:AppWindow', color: '#0ea5e9' },
   ]},
   { group: 'Design', items: [
     { name: 'Figma', icon: 'figma' },
@@ -142,12 +153,10 @@ export const projects = [
     tagline: 'A brand and marketing studio for local businesses.',
     status: 'In the making',
     points: [
-      'Single-page **React + Vite** site styled with **Tailwind CSS**, built from reusable section components.',
-      'Services and prices live in **one data file** that renders the three pricing cards, so offers change without touching layout code.',
-      'Detective-themed **magnifier reveal**: pointer tracking plus a CSS **clip-path** that brings the page into focus, with a **reduced-motion** fallback.',
-      '**Mobile-first** and built for local search: semantic HTML, meta tags and **structured data**.',
+      'Single-page **React + Vite** site with **Tailwind CSS**: brand colours and fonts set once as design tokens, with the fonts **self-hosted** instead of loaded from Google.',
+      '**Next:** services and prices from **one data file**, a detective-themed **magnifier reveal** (pointer tracking + CSS clip-path) and **local SEO** with structured data.',
     ],
-    stack: ['React', 'Vite', 'Tailwind CSS', 'JavaScript', 'SEO'],
+    stack: ['React', 'Vite', 'Tailwind CSS', 'JavaScript'],
     links: [],
   },
   {
@@ -161,7 +170,7 @@ export const projects = [
       'Containerised with **Docker** and checked on every push by a **GitHub Actions** CI pipeline that builds the app and smoke-tests the API.',
       'Fully responsive, keyboard accessible and respectful of reduced-motion settings.',
     ],
-    stack: ['JavaScript', 'React', 'Node.js', 'Express', 'Tailwind CSS', 'Docker', 'GitHub Actions'],
+    stack: ['JavaScript', 'React', 'Vite', 'Node.js', 'Express', 'Tailwind CSS', 'Docker', 'GitHub Actions', 'Vercel'],
     links: [],
   },
 ];
@@ -174,14 +183,11 @@ export const highlights = [
 ];
 
 export const personal = {
-  cycling: {
-    app: 'Komoot',
-    sport: 'Cycling',
-    profileUrl: '', // Komoot profile link
-    pr: { value: '120', unit: 'km', label: 'Longest ride' },
-    note: 'in 4 h 15 min · 28.2 km/h average',
-    // Drop photos into client/public/cycling/ and list them here, e.g. ['cycling/1.jpg', ...]
-    photos: [],
+  music: {
+    title: 'Music',
+    sub: 'Guitar · Piano',
+    tag: 'Passion',
+    text: 'Playing **guitar** and **piano**, and picking up whatever other instrument is in the room. Music has always been my thing.',
   },
   roles: [
     {

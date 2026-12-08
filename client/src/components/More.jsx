@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   ArrowRight,
-  Bike,
   Copy,
   Mail,
+  Music,
   Loader2,
   CheckCircle2,
   AlertCircle,
@@ -90,72 +90,133 @@ export function Highlights() {
 }
 
 /* ───────────── Personal ───────────── */
-function CyclingCard() {
-  const c = personal.cycling;
-  const slots = Array.from({ length: 4 }, (_, i) => c.photos[i]);
+// A playable octave (C4 to C5). `key` is the computer key that plays it.
+const NOTES = [
+  { n: 'C4', f: 261.63, key: 'a' },
+  { n: 'C#4', f: 277.18, key: 'w', black: 1 },
+  { n: 'D4', f: 293.66, key: 's' },
+  { n: 'D#4', f: 311.13, key: 'e', black: 2 },
+  { n: 'E4', f: 329.63, key: 'd' },
+  { n: 'F4', f: 349.23, key: 'f' },
+  { n: 'F#4', f: 369.99, key: 't', black: 4 },
+  { n: 'G4', f: 392.0, key: 'g' },
+  { n: 'G#4', f: 415.3, key: 'y', black: 5 },
+  { n: 'A4', f: 440.0, key: 'h' },
+  { n: 'A#4', f: 466.16, key: 'u', black: 6 },
+  { n: 'B4', f: 493.88, key: 'j' },
+  { n: 'C5', f: 523.25, key: 'k' },
+];
+const WHITE = NOTES.filter((x) => !x.black);
+const BLACK = NOTES.filter((x) => x.black); // `black` = how many white keys sit to its left
+
+// A soft, piano-ish tone from three oscillators (no audio files needed).
+// The AudioContext is created on the first key press, because browsers only allow sound after a click.
+let audio;
+function playNote(freq) {
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    const t = audio.currentTime;
+    const out = audio.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    out.connect(audio.destination);
+    [[1, "triangle", 1], [2, "sine", 0.3], [3, "sine", 0.1]].forEach(([mult, type, vol]) => {
+      const osc = audio.createOscillator();
+      const g = audio.createGain();
+      osc.type = type;
+      osc.frequency.value = freq * mult;
+      g.gain.value = vol;
+      osc.connect(g).connect(out);
+      osc.start(t);
+      osc.stop(t + 1.7);
+    });
+  } catch {
+    // no Web Audio: the keys still light up
+  }
+}
+
+function MusicCard() {
+  const m = personal.music;
+  const box = useRef(null);
+  const [lit, setLit] = useState(null);
+  const [last, setLast] = useState("");
+  const timer = useRef(0);
+
+  const hit = (note) => {
+    playNote(note.f);
+    setLit(note.n);
+    setLast(note.n);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setLit(null), 180);
+  };
+
+  // A–K on the keyboard plays the piano while it's on screen (not while typing in a field)
+  useEffect(() => {
+    let visible = false;
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    if (box.current) io.observe(box.current);
+    const onKey = (e) => {
+      if (!visible || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/input|textarea|select/i.test(e.target.tagName) || e.target.isContentEditable) return;
+      const note = NOTES.find((x) => x.key === e.key.toLowerCase());
+      if (note) hit(note);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("keydown", onKey);
+      clearTimeout(timer.current);
+    };
+  }, []);
+
+  // pointerdown plays straight away; a click with detail 0 comes from Enter/Space on a focused key
+  const keyProps = (note) => ({
+    type: "button",
+    "aria-label": `Play ${note.n}`,
+    onPointerDown: () => hit(note),
+    onClick: (e) => e.detail === 0 && hit(note),
+  });
+
   return (
     <Card className="p-6 sm:p-7">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-xl bg-[#6aa127]/12 ring-1 ring-[#6aa127]/30">
-            <Icon name="komoot" size={22} />
+          <span className="grid size-11 place-items-center rounded-xl bg-accent-soft ring-1 ring-accent/30">
+            <Music size={21} className="text-accent" />
           </span>
           <div>
-            <h3 className="font-serif text-[30px] leading-none">{c.app}</h3>
-            <p className="mt-1 text-[14px] text-faint">{c.sport}</p>
+            <h3 className="font-serif text-[30px] leading-none">{m.title}</h3>
+            <p className="mt-1 text-[14px] text-faint">{m.sub}</p>
           </div>
         </div>
-        {c.profileUrl && (
-          <a
-            href={c.profileUrl}
-            target="_blank"
-            rel="noopener"
-            className="group inline-flex h-10 items-center gap-1.5 rounded-xl border border-line px-3.5 text-[13px] font-medium hover:bg-card-2"
-          >
-            Follow{" "}
-            <ArrowUpRight
-              size={14}
-              className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
-          </a>
-        )}
+        <Badge>{m.tag}</Badge>
       </div>
-      <div className="mt-7 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span
-          className={`font-serif text-[clamp(56px,11vw,76px)] leading-[0.9] tracking-[-0.02em] ${c.pr.value ? "" : "text-faint/35"}`}
-          title={c.pr.value ? undefined : "PR coming soon"}
-        >
-          {c.pr.value || "000"}
+      <p className="mt-5 text-[15px] leading-[1.65] text-mute">
+        <Rich text={m.text} />
+      </p>
+
+      <div ref={box} role="group" aria-label="A small piano you can play"
+        className="relative mt-6 h-[128px] touch-manipulation select-none sm:h-[140px]">
+        {WHITE.map((note, i) => (
+          <button key={note.n} {...keyProps(note)}
+            className={`absolute top-0 flex h-full items-end justify-center rounded-b-lg border border-black/15 pb-2 text-[10px] font-semibold uppercase text-black/35 transition-colors duration-100 ${lit === note.n ? "bg-accent" : "bg-[#f7f5ef] hover:bg-white"}`}
+            style={{ left: `${i * 12.5}%`, width: "12.5%" }}>
+            <span className="hidden [@media(pointer:fine)]:inline">{note.key}</span>
+          </button>
+        ))}
+        {BLACK.map((note) => (
+          <button key={note.n} {...keyProps(note)}
+            className={`absolute top-0 z-10 h-[60%] rounded-b-md shadow-[inset_0_-4px_0_rgba(255,255,255,.08),0_2px_4px_rgba(0,0,0,.35)] transition-colors duration-100 ${lit === note.n ? "bg-accent" : "bg-[#1c1c1f] hover:bg-[#2a2a2e]"}`}
+            style={{ left: `calc(${note.black * 12.5}% - 3.75%)`, width: "7.5%" }} />
+        ))}
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-3 text-[12.5px] text-faint">
+        <span>
+          Go on, play something<span className="hidden [@media(pointer:fine)]:inline"> (keys A–K work too)</span>.
         </span>
-        <span className="text-[16px] text-mute">{c.pr.unit}</span>
-        <span className="text-[13px] text-faint">{c.pr.label} PR</span>
-      </div>
-      {c.note && (
-        <p className="mt-2 text-[13px] font-medium text-accent">{c.note}</p>
-      )}
-      <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {slots.map((src, i) =>
-          src ? (
-            <img
-              key={i}
-              src={src}
-              alt={`Cycling photo ${i + 1}`}
-              loading="lazy"
-              className="aspect-square w-full rounded-xl object-cover ring-1 ring-line transition-transform duration-300 hover:scale-[1.03]"
-            />
-          ) : (
-            <div
-              key={i}
-              className="grid aspect-square place-items-center rounded-xl border border-dashed border-dash bg-card-2 text-faint/70"
-              style={{
-                backgroundImage:
-                  "repeating-linear-gradient(135deg, transparent 0 10px, rgba(127,127,127,.06) 10px 11px)",
-              }}
-            >
-              <Bike size={22} strokeWidth={1.6} />
-            </div>
-          ),
-        )}
+        <span aria-hidden="true" className="font-mono text-accent">{last && `♪ ${last}`}</span>
       </div>
     </Card>
   );
@@ -165,7 +226,7 @@ export function Personal() {
     <Section id="personal" title="Personal">
       <div className="space-y-4">
         <Reveal>
-          <CyclingCard />
+          <MusicCard />
         </Reveal>
         {personal.roles.map((r) => (
           <Reveal key={r.org}>

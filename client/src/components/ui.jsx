@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, createContext, useContext, useCallback } from 'react';
-import { PenTool, Briefcase, Code2, Layers, Triangle, Mountain, Circle, Check, Bike } from 'lucide-react';
+import { PenTool, Briefcase, Code2, Layers, Triangle, Mountain, Circle, Check, Headset, Server, Database, Container, AppWindow } from 'lucide-react';
 
-const Lucide = { PenTool, Briefcase, Code2, Layers, Triangle, Mountain, Circle, Check, Bike };
+// Only the icons listed here can be used as "lu:Name" in profile.js (keeps the bundle small)
+const Lucide = { PenTool, Briefcase, Code2, Layers, Triangle, Mountain, Circle, Check, Headset, Server, Database, Container, AppWindow };
 import { icons } from '../data/icons.js';
 
 /* Icon: brand key from icons.js, or "lu:Name" for a lucide icon */
