@@ -20,7 +20,7 @@ app.use((req, res, next) => {
 });
 
 // Lets the front end ask "is the API running?" before showing things that need it.
-app.get('/api/health', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true }));
+app.get('/api/health', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, store: store.kind }));
 
 // Views counter - one count per visitor every 12h. IPs hashed with a daily salt, never stored.
 const salt = () => new Date().toISOString().slice(0, 10) + (process.env.VIEW_SALT || 'ko');
