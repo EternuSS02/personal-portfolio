@@ -314,17 +314,15 @@ export function Projects() {
             <Reveal key={pr.key} delay={i * 60}>
               <Card className="overflow-hidden p-2.5">
                 {P && <div className="h-[220px] sm:h-[250px]"><P /></div>}
-                <div className="p-4 pt-6 sm:p-5 sm:pt-7">
+                <div className="px-3 pb-4 pt-5 sm:p-5 sm:pt-7">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-serif text-[30px] leading-[1.05] sm:text-[32px]">{pr.name}</h3>
-                      <p className="mt-1.5 text-[15px] text-mute">{pr.tagline}</p>
-                    </div>
+                    <h3 className="min-w-0 font-serif text-[28px] leading-[1.05] sm:text-[32px]">{pr.name}</h3>
                     <div className="shrink-0 pt-1"><Badge tone={pr.status === 'Live' ? 'live' : 'wip'}>{pr.status}</Badge></div>
                   </div>
+                  <p className="mt-1.5 text-[15px] text-mute">{pr.tagline}</p>
                   <ul className="mt-5 space-y-2.5 text-[15px] leading-[1.65] text-mute">
                     {pr.points.map((p, j) => (
-                      <li key={j} className="relative pl-5 before:absolute before:left-0 before:top-[0.7em] before:size-1.5 before:rounded-full before:bg-faint/60"><Rich text={p} /></li>
+                      <li key={j} className="relative pl-4 sm:pl-5 before:absolute before:left-0 before:top-[0.7em] before:size-1.5 before:rounded-full before:bg-faint/60"><Rich text={p} /></li>
                     ))}
                   </ul>
                   <div className="mt-5 flex flex-wrap gap-2">{pr.stack.map((s) => <Chip key={s}>{s}</Chip>)}</div>
@@ -332,7 +330,7 @@ export function Projects() {
                     <div className="mt-6 flex flex-wrap gap-2">
                       {pr.links.map((l) => (
                         <a key={l.label} href={l.href} target="_blank" rel="noopener"
-                          className={`group inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-[13.5px] font-medium transition-all ${l.primary ? 'bg-ink text-bg hover:opacity-90' : 'border border-line text-mute hover:text-ink'}`}>
+                          className={`group inline-flex h-11 items-center gap-1.5 rounded-xl px-4 sm:h-10 text-[13.5px] font-medium transition-all ${l.primary ? 'bg-ink text-bg hover:opacity-90' : 'border border-line text-mute hover:text-ink'}`}>
                           {l.label} <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                         </a>
                       ))}

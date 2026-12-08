@@ -64,7 +64,7 @@ body {
 }
 ::selection { background: var(--accent); color: #0a0a0b; }
 b, strong { color: var(--ink); font-weight: 600; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+:focus-visible:not(input, textarea) { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
 
 /* Dashed frame lines that run edge to edge */
 .frame { position: relative; max-width: 760px; margin-inline: auto; border-inline: 1px dashed var(--dash); }

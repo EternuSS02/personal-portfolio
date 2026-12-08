@@ -121,7 +121,7 @@ export function Hero({ views }) {
               {profile.status}
             </span>
             <span className="inline-flex items-center gap-1.5"><MapPin size={14} /> {profile.location}</span>
-            {typeof views === 'number' && <span className="inline-flex items-center gap-1.5"><Eye size={14} /> <b className="font-semibold">{views.toLocaleString('en')}</b> views</span>}
+            {typeof views === 'number' && <span className="inline-flex items-center gap-1.5"><Eye size={14} /> <b className="font-semibold">{views.toLocaleString('en')}</b> {views === 1 ? 'view' : 'views'}</span>}
           </Reveal>
         </div>
         <Reveal delay={150} className="order-1 sm:order-2 sm:w-[200px] sm:self-center"><Photo /></Reveal>
@@ -167,17 +167,20 @@ function Job({ job }) {
   const id = `job-${job.logo}`.toLowerCase();
   return (
     <Card className="p-5 sm:p-6">
-      <div className="flex items-start gap-4">
+      {/* Phones: logo + title side by side, summary full width below. From sm up: everything next to the logo. */}
+      <div className="grid grid-cols-[56px_minmax(0,1fr)] items-start gap-x-4">
         <LogoTile text={job.logo} bg={job.logoBg} img={job.logoImg} size={56} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h3 className="font-serif text-[24px] leading-[1.1] sm:text-[26px]">{job.title}</h3>
             {job.dates && <span className="whitespace-nowrap text-[12px] text-faint">{job.dates}</span>}
           </div>
           <p className="mt-1 text-[13.5px] text-faint">{job.org} · {job.type}</p>
-          <p className="mt-3 text-[14.5px] leading-[1.6] text-mute">{job.summary}</p>
+        </div>
+        <div className="col-span-2 sm:col-span-1 sm:col-start-2">
+          <p className="mt-4 text-[14.5px] leading-[1.6] text-mute sm:mt-3">{job.summary}</p>
           <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={id}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg text-[13px] font-medium text-ink/80 transition-colors hover:text-ink">
+            className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg text-[13px] font-medium text-ink/80 transition-colors hover:text-ink sm:mt-2 sm:min-h-8">
             {open ? 'Hide details' : 'Show details'}
             <ChevronDown size={15} className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
           </button>

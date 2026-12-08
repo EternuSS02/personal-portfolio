@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Sun, Moon, Search, ArrowUp, CornerDownLeft, Hash, Copy, SunMoon, ExternalLink, Mail } from 'lucide-react';
 import { profile } from '../data/profile.js';
-import { copyText, useToast } from './ui.jsx';
+import { copyText, useEdgeFade, useToast } from './ui.jsx';
 
 export const SECTIONS = [
   ['about', 'About'], ['projects', 'Projects'], ['skills', 'Skills'], ['highlights', 'Highlights'],
@@ -87,6 +87,7 @@ export function Nav({ theme, onSearch }) {
   const progress = useScrollProgress();
   const wrap = useRef(null);
   const [pill, setPill] = useState({ x: 0, w: 0, show: false });
+  const fade = useEdgeFade(wrap);
 
   useLayoutEffect(() => {
     const el = wrap.current?.querySelector(`[data-id="${active}"]`);
@@ -109,7 +110,7 @@ export function Nav({ theme, onSearch }) {
             </svg>
           </span>
         </a>
-        <nav ref={wrap} className="no-scrollbar relative flex flex-1 items-center gap-0.5 overflow-x-auto [mask-image:linear-gradient(to_right,#000_85%,transparent)] sm:[mask-image:none]" aria-label="Sections">
+        <nav ref={wrap} className="no-scrollbar relative flex flex-1 items-center gap-0.5 overflow-x-auto" style={fade} aria-label="Sections">
           <span aria-hidden="true" className="absolute top-1/2 h-8 -translate-y-1/2 rounded-lg bg-card-2 ring-1 ring-line transition-all duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
             style={{ left: pill.x, width: pill.w, opacity: pill.show ? 1 : 0 }} />
           {SECTIONS.slice(0, 7).map(([id, label]) => (
@@ -199,9 +200,14 @@ export function CommandPalette({ open, setOpen, theme }) {
       <div className={`relative w-full max-w-[560px] overflow-hidden rounded-2xl border border-line bg-card shadow-2xl shadow-black/50 transition-transform duration-200 ${open ? 'scale-100' : 'scale-95'}`}>
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Search size={17} className="text-faint" />
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder="Type a command or search…"
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} placeholder="Search or jump to…"
             className="h-14 flex-1 bg-transparent text-[16px] outline-none focus-visible:outline-none placeholder:text-faint" aria-label="Search commands" />
-          <kbd className="rounded-md border border-line px-1.5 py-0.5 text-[11px] text-faint">esc</kbd>
+          {/* "esc" with a keyboard; on touch screens a tappable Close */}
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close"
+            className="rounded-md border border-line px-1.5 py-0.5 text-[11px] text-faint hover:text-ink [@media(pointer:coarse)]:px-3 [@media(pointer:coarse)]:py-2 [@media(pointer:coarse)]:text-[13px]">
+            <span className="[@media(pointer:coarse)]:hidden">esc</span>
+            <span className="hidden [@media(pointer:coarse)]:inline">Close</span>
+          </button>
         </div>
         <ul className="max-h-[52vh] overflow-y-auto p-2" role="listbox">
           {filtered.length === 0 && <li className="px-3 py-8 text-center text-sm text-faint">No results for “{q}”</li>}
@@ -220,7 +226,7 @@ export function CommandPalette({ open, setOpen, theme }) {
             );
           })}
         </ul>
-        <div className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-[11.5px] text-faint">
+        <div className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-[11.5px] text-faint [@media(pointer:coarse)]:hidden">
           <span>↑↓ to move</span><span>↵ to open</span><span className="ml-auto">⌘K or / anywhere</span>
         </div>
       </div>

@@ -57,6 +57,29 @@ export function useInView(ref, cb) {
   useEffect(() => (ref.current ? whenInView(ref.current, cb) : undefined), []);
 }
 
+/* Fade the edges of a sideways-scrolling strip, but only on the side that has more to scroll */
+export function useEdgeFade(ref) {
+  const [edges, setEdges] = useState({ l: false, r: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const l = el.scrollLeft > 4;
+      const r = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+      setEdges((e) => (e.l === l && e.r === r ? e : { l, r }));
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => { el.removeEventListener('scroll', update); ro.disconnect(); };
+  }, [ref]);
+  if (!edges.l && !edges.r) return undefined;
+  const mask = `linear-gradient(to right, ${edges.l ? 'transparent, #000 32px' : '#000'}, ${edges.r ? '#000 calc(100% - 32px), transparent' : '#000'})`;
+  return { maskImage: mask, WebkitMaskImage: mask };
+}
+
 /* Reveal on scroll */
 export function useReveal() {
   const ref = useRef(null);

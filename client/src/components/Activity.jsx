@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { profile } from '../data/profile.js';
 import { snapshot } from '../data/github-snapshot.js';
-import { Icon, Reveal, Section, Card } from './ui.jsx';
+import { Icon, Reveal, Section, Card, useEdgeFade } from './ui.jsx';
 
 /* ───────────── Data ───────────── */
 const DAY = 86400e3;
@@ -124,6 +124,7 @@ export function Activity() {
   const [data, setData] = useState(null);
   const coding = useCoding();
   const scroller = useRef(null);
+  const fade = useEdgeFade(scroller);
 
   useEffect(() => { let alive = true; loadGithub(user).then((d) => alive && setData(d)); return () => { alive = false; }; }, [user]);
 
@@ -148,7 +149,7 @@ export function Activity() {
               {data?.asOf && <p className="mt-1 text-[12px] text-faint">Saved on {SHORT.format(utc(data.asOf))}, live data loads on the site</p>}
             </div>
             <div className="text-right max-sm:text-left">
-              <a href={`https://github.com/${user}`} target="_blank" rel="noopener" className="group inline-flex items-center gap-1 text-[15px] font-semibold text-ink">
+              <a href={`https://github.com/${user}`} target="_blank" rel="noopener" className="group inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-ink [@media(pointer:fine)]:min-h-0">
                 View profile <ArrowUpRight size={16} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </a>
               {coding && (
@@ -175,7 +176,7 @@ export function Activity() {
             <Stat label="Total contributions" value={s ? s.total.toLocaleString('en') : '–'} />
           </div>}
 
-          <div ref={scroller} className="no-scrollbar -mx-1 mt-5 overflow-x-auto px-1 pt-1">
+          <div ref={scroller} className="no-scrollbar -mx-1 mt-5 overflow-x-auto px-1 pt-1" style={fade}>
             <div className="w-[640px] sm:w-full [container-type:inline-size]">
               <div className="mb-1.5 grid gap-[2px] text-[11px] text-faint" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
                 {view?.months.map((m, i) => <span key={i} className="whitespace-nowrap">{m}</span>)}

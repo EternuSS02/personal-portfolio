@@ -228,7 +228,7 @@ function NowPlaying({ playlist }) {
 function MusicCard() {
   const m = personal.music;
   return (
-    <Card className="p-6 sm:p-7">
+    <Card className="p-5 sm:p-7">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-xl bg-accent-soft ring-1 ring-accent/30">
@@ -258,16 +258,19 @@ export function Personal() {
         </Reveal>
         {personal.roles.map((r) => (
           <Reveal key={r.org}>
-            <Card className="p-6 sm:p-7">
-              <div className="flex flex-wrap items-start gap-4">
+            <Card className="p-5 sm:p-7">
+              {/* title and badge share one line and wrap inside the text column, so a narrow phone never squeezes the org name */}
+              <div className="flex items-start gap-4">
                 <LogoTile text={r.logo} bg={r.logoBg} img={r.logoImg} />
-                <div className="min-w-[180px] flex-1">
-                  <h3 className="font-serif text-[27px] leading-[1.1]">
-                    {r.title}
-                  </h3>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                    <h3 className="font-serif text-[27px] leading-[1.1]">
+                      {r.title}
+                    </h3>
+                    <Badge>{r.tag}</Badge>
+                  </div>
                   <p className="mt-1 text-[14px] text-faint">{r.org}</p>
                 </div>
-                <Badge>{r.tag}</Badge>
               </div>
               <p className="mt-5 text-[15px] leading-[1.65] text-mute">
                 <Rich text={r.text} />
@@ -803,7 +806,10 @@ export function Footer() {
       H = 0,
       raf = 0,
       col = {};
-    const mouse = { x: -1e4, y: -1e4 };
+    // The glow that lifts the dots. `target` is where it wants to be, `glow` follows it smoothly.
+    // With no mouse or finger on the footer it drifts along the ridge by itself, so it's alive on phones too.
+    const target = { x: 0, y: 0, active: false, until: 0 };
+    const glow = { x: -1e4, y: -1e4, k: 0 };
     const readColors = () => {
       const cs = getComputedStyle(document.documentElement);
       col = {
@@ -821,33 +827,48 @@ export function Footer() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     const TAU = Math.PI * 2;
+    // Waves are measured against at least 900px, so a phone shows a calm stretch of the
+    // same landscape instead of the whole thing squeezed into 390px.
+    const span = () => Math.max(W, 900);
     const front = (x, t) => {
-      const u = x / W;
+      const u = x / span();
       return (
-        H * 0.64 -
+        H * 0.66 -
         H *
-          0.28 *
+          0.24 *
           (0.55 * Math.sin(u * TAU * 1.5 + t * 0.1 + 1) +
             0.3 * Math.sin(u * TAU * 3.6 - t * 0.07) +
             0.15 * Math.sin(u * TAU * 8.5 + t * 0.16))
       );
     };
     const back = (x, t) => {
-      const u = x / W;
+      const u = x / span();
       return (
-        H * 0.46 -
+        H * 0.5 -
         H *
-          0.24 *
+          0.2 *
           (0.6 * Math.sin(u * TAU * 1.1 - t * 0.05 + 2.4) +
             0.4 * Math.sin(u * TAU * 2.7 + t * 0.06 + 0.7))
       );
     };
     const draw = (t) => {
+      // move the glow: follow the pointer, or wander along the front ridge when idle
+      const idle = !target.active && (reduce || t > target.until);
+      if (idle) {
+        target.x = W * (0.5 + 0.42 * Math.sin(t * 0.23));
+        target.y = front(target.x, t) - 6;
+      }
+      const ease = reduce ? 1 : idle ? 0.04 : 0.25;
+      glow.x += (target.x - glow.x) * ease;
+      glow.y += (target.y - glow.y) * ease;
+      glow.k += ((idle ? 0.75 : 1) - glow.k) * 0.08;
+
       ctx.clearRect(0, 0, W, H);
-      const s = W < 600 ? 10 : 12;
-      const sunX = W * 0.7,
-        sunY = H * 0.4,
-        sunR = Math.min(84, H * 0.3, W * 0.16);
+      const s = W < 600 ? 9 : 12;
+      const reach = W < 600 ? 80 : 120;
+      const sunX = W * (W < 600 ? 0.74 : 0.7),
+        sunY = H * 0.3,
+        sunR = Math.min(84, H * 0.24, W * 0.14);
       for (let x = s / 2; x < W; x += s) {
         const fy = front(x, t),
           by = back(x, t);
@@ -869,11 +890,10 @@ export function Footer() {
             color = col.acc;
             r = 1.4;
           } else continue;
-          let dx = x,
-            dy = y;
-          const dm = Math.hypot(x - mouse.x, y - mouse.y);
-          if (dm < 120) {
-            const k = 1 - dm / 120;
+          let dy = y;
+          const dm = Math.hypot(x - glow.x, y - glow.y);
+          if (dm < reach) {
+            const k = (1 - dm / reach) * glow.k;
             dy -= k * k * 14;
             a = Math.min(1, a + k * 0.6);
             if (k > 0.35) color = col.acc;
@@ -881,12 +901,15 @@ export function Footer() {
           }
           ctx.globalAlpha = a;
           ctx.fillStyle = color;
-          ctx.fillRect(dx - r, dy - r, r * 2, r * 2);
+          ctx.fillRect(x - r, dy - r, r * 2, r * 2);
         }
       }
       ctx.globalAlpha = 1;
     };
-       const loop = (now) => { raf = requestAnimationFrame(loop); draw(now / 1000); }; 
+    const loop = (now) => {
+      raf = requestAnimationFrame(loop);
+      draw(now / 1000);
+    }; // full 60 fps, under 1 ms per frame
     // animate only while on screen, without measuring the page every frame
     const io = new IntersectionObserver(([e]) => {
       if (reduce) return;
@@ -897,14 +920,18 @@ export function Footer() {
       }
     });
     io.observe(c);
-    const move = (e) => {
+    // Mouse: follow while over the footer. Touch: follow the finger (sideways drags; scrolling up and
+    // down still works), then let the glow wander off again a moment after the finger lifts.
+    const point = (e) => {
       const r = c.getBoundingClientRect();
-      mouse.x = e.clientX - r.left;
-      mouse.y = e.clientY - r.top;
+      target.x = e.clientX - r.left;
+      target.y = e.clientY - r.top;
+      target.active = true;
       if (reduce) draw(0);
     };
-    const leave = () => {
-      mouse.x = mouse.y = -1e4;
+    const release = () => {
+      target.active = false;
+      target.until = performance.now() / 1000 + 1.2;
       if (reduce) draw(0);
     };
     const ro = new ResizeObserver(() => {
@@ -913,8 +940,11 @@ export function Footer() {
       draw(reduce ? 0 : performance.now() / 1000);
     });
     ro.observe(c);
-    c.addEventListener("pointermove", move);
-    c.addEventListener("pointerleave", leave);
+    c.addEventListener("pointerdown", point);
+    c.addEventListener("pointermove", point);
+    c.addEventListener("pointerleave", release);
+    c.addEventListener("pointerup", release);
+    c.addEventListener("pointercancel", release);
     const themeObs = new MutationObserver(() => {
       readColors();
       if (reduce) draw(0);
@@ -929,16 +959,19 @@ export function Footer() {
       io.disconnect();
       ro.disconnect();
       themeObs.disconnect();
-      c.removeEventListener("pointermove", move);
-      c.removeEventListener("pointerleave", leave);
+      c.removeEventListener("pointerdown", point);
+      c.removeEventListener("pointermove", point);
+      c.removeEventListener("pointerleave", release);
+      c.removeEventListener("pointerup", release);
+      c.removeEventListener("pointercancel", release);
     };
   }, []);
   return (
     <footer
       aria-hidden="true"
-      className="relative h-[220px] sm:h-[300px] [mask-image:linear-gradient(to_bottom,transparent,#000_18%)]"
+      className="relative h-[200px] sm:h-[300px] [mask-image:linear-gradient(to_bottom,transparent,#000_18%)]"
     >
-      <canvas ref={ref} className="absolute inset-0 h-full w-full" />
+      <canvas ref={ref} className="absolute inset-0 h-full w-full touch-pan-y" />
     </footer>
   );
 }
