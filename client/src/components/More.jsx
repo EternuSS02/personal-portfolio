@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -90,95 +90,143 @@ export function Highlights() {
 }
 
 /* ───────────── Personal ───────────── */
-// A playable octave (C4 to C5). `key` is the computer key that plays it.
-const NOTES = [
-  { n: 'C4', f: 261.63, key: 'a' },
-  { n: 'C#4', f: 277.18, key: 'w', black: 1 },
-  { n: 'D4', f: 293.66, key: 's' },
-  { n: 'D#4', f: 311.13, key: 'e', black: 2 },
-  { n: 'E4', f: 329.63, key: 'd' },
-  { n: 'F4', f: 349.23, key: 'f' },
-  { n: 'F#4', f: 369.99, key: 't', black: 4 },
-  { n: 'G4', f: 392.0, key: 'g' },
-  { n: 'G#4', f: 415.3, key: 'y', black: 5 },
-  { n: 'A4', f: 440.0, key: 'h' },
-  { n: 'A#4', f: 466.16, key: 'u', black: 6 },
-  { n: 'B4', f: 493.88, key: 'j' },
-  { n: 'C5', f: 523.25, key: 'k' },
-];
-const WHITE = NOTES.filter((x) => !x.black);
-const BLACK = NOTES.filter((x) => x.black); // `black` = how many white keys sit to its left
+// "Currently listening to": a silent visualizer that loops through personal.music.playlist.
+// The position comes from the clock, so every visitor sees the same song and it carries on after a reload.
+const toSec = (len) => len.split(":").reduce((a, n) => a * 60 + Number(n), 0);
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-// A soft, piano-ish tone from three oscillators (no audio files needed).
-// The AudioContext is created on the first key press, because browsers only allow sound after a click.
-let audio;
-function playNote(freq) {
-  try {
-    audio ??= new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === "suspended") audio.resume();
-    const t = audio.currentTime;
-    const out = audio.createGain();
-    out.gain.setValueAtTime(0.0001, t);
-    out.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
-    out.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
-    out.connect(audio.destination);
-    [[1, "triangle", 1], [2, "sine", 0.3], [3, "sine", 0.1]].forEach(([mult, type, vol]) => {
-      const osc = audio.createOscillator();
-      const g = audio.createGain();
-      osc.type = type;
-      osc.frequency.value = freq * mult;
-      g.gain.value = vol;
-      osc.connect(g).connect(out);
-      osc.start(t);
-      osc.stop(t + 1.7);
-    });
-  } catch {
-    // no Web Audio: the keys still light up
+function nowPlaying(list) {
+  const total = list.reduce((a, s) => a + s.sec, 0);
+  let t = (Date.now() / 1000) % total;
+  for (let i = 0; i < list.length; i++) {
+    if (t < list[i].sec) return { i, elapsed: t };
+    t -= list[i].sec;
   }
+  return { i: 0, elapsed: 0 };
+}
+
+function Visualizer({ song, getElapsed }) {
+  const canvas = useRef(null);
+  useEffect(() => {
+    const cv = canvas.current;
+    const ctx = cv.getContext("2d");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#d9d368";
+    const themeObs = new MutationObserver(() => {
+      accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || accent;
+    });
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+    // Every song gets its own fixed "character" from its title, so songs look different from each other
+    let seed = [...song.title].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const pulse = (song.bpm > 140 ? song.bpm / 2 : song.bpm || 110) / 60; // beats per second
+    let w = 0, h = 0, n = 0, bars, peaks, f1, f2, p1, p2;
+    const resize = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      w = cv.clientWidth; h = cv.clientHeight;
+      cv.width = w * dpr; cv.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      n = Math.max(16, Math.floor(w / 9));
+      bars = new Float32Array(n); peaks = new Float32Array(n);
+      f1 = Float32Array.from({ length: n }, () => 1.5 + rand() * 4);
+      f2 = Float32Array.from({ length: n }, () => 3 + rand() * 7);
+      p1 = Float32Array.from({ length: n }, () => rand() * 6.28);
+      p2 = Float32Array.from({ length: n }, () => rand() * 6.28);
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(cv);
+
+    const draw = () => {
+      const t = getElapsed();
+      const left = song.sec - t;
+      // fade in and out at the start and end of each song, and build up over its length
+      const fade = Math.min(1, t / 2, left / 2);
+      const swell = 0.72 + 0.28 * Math.sin((t / song.sec) * Math.PI * 3 - 1);
+      const beat = reduce ? 0.4 : Math.exp(-((t * pulse) % 1) * 5);
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = accent;
+      const gap = 3, bw = (w - gap * (n - 1)) / n;
+      for (let i = 0; i < n; i++) {
+        const x = i / (n - 1);
+        const low = (1 - x) ** 1.6;
+        const wobble = 0.5 + 0.28 * Math.sin(t * f1[i] + p1[i]) + 0.22 * Math.sin(t * f2[i] + p2[i]);
+        const target = Math.min(1, (0.16 + 0.55 * low) * (0.55 * wobble + 0.6 * beat * low + 0.25) * swell * 1.8 * fade);
+        bars[i] += (target - bars[i]) * (target > bars[i] ? 0.55 : 0.14);
+        peaks[i] = Math.max(peaks[i] - 0.006, bars[i]);
+        const bh = Math.max(2, bars[i] * (h - 6));
+        const bx = i * (bw + gap);
+        ctx.globalAlpha = 0.45 + 0.55 * bars[i];
+        if (ctx.roundRect) {
+          ctx.beginPath();
+          ctx.roundRect(bx, h - bh, bw, bh, Math.min(2, bw / 2));
+          ctx.fill();
+        } else ctx.fillRect(bx, h - bh, bw, bh); // older browsers
+        ctx.globalAlpha = 0.8;
+        ctx.fillRect(bx, h - 4 - peaks[i] * (h - 6), bw, 2); // falling peak cap
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    // Draw only while the card is on screen; with reduced motion, one calm frame per second
+    let raf = 0, timer = 0, visible = false;
+    const loop = () => { draw(); raf = requestAnimationFrame(loop); };
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      cancelAnimationFrame(raf); clearInterval(timer);
+      if (!visible) return;
+      if (reduce) { draw(); timer = setInterval(draw, 1000); }
+      else raf = requestAnimationFrame(loop);
+    });
+    io.observe(cv);
+    return () => { cancelAnimationFrame(raf); clearInterval(timer); io.disconnect(); ro.disconnect(); themeObs.disconnect(); };
+  }, [song, getElapsed]);
+  return <canvas ref={canvas} aria-hidden="true" className="block h-24 w-full" />;
+}
+
+function NowPlaying({ playlist }) {
+  const list = useMemo(() => playlist.map((s) => ({ ...s, sec: toSec(s.length) })), [playlist]);
+  const [np, setNp] = useState(() => nowPlaying(list));
+  useEffect(() => {
+    const id = setInterval(() => setNp(nowPlaying(list)), 1000);
+    return () => clearInterval(id);
+  }, [list]);
+  const song = list[np.i];
+  const getElapsed = useCallback(() => nowPlaying(list).elapsed, [list]);
+  const hue = [...song.title].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+
+  return (
+    <div className="mt-6 rounded-2xl border border-line bg-card-2 p-4 sm:p-5">
+      <Visualizer song={song} getElapsed={getElapsed} />
+      <div className="mt-4 border-t border-dashed border-dash pt-4">
+        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-faint">Currently listening to:</p>
+        <div className="mt-3 flex items-center gap-3">
+          {/* a small spinning record instead of cover art */}
+          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full ring-1 ring-black/40 [animation:spin_4s_linear_infinite]"
+            style={{ background: "repeating-radial-gradient(circle, #141414 0 1px, #222 1.5px 2.5px)" }}>
+            <span className="size-4 rounded-full ring-2 ring-black/50" style={{ background: `hsl(${hue} 70% 55%)` }} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold text-ink">{song.title}</p>
+            <p className="truncate text-[13px] text-mute">{song.artist}</p>
+          </div>
+        </div>
+        <div className="mt-4 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+          {/* key: a new song starts a fresh bar instead of sliding back */}
+          <div key={np.i} className="h-full rounded-full bg-accent transition-[width] duration-1000 ease-linear" style={{ width: `${(np.elapsed / song.sec) * 100}%` }} />
+        </div>
+        <div className="mt-1.5 flex justify-between font-mono text-[11px] text-faint">
+          <span>{mmss(np.elapsed)}</span>
+          <span>{song.length}</span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function MusicCard() {
   const m = personal.music;
-  const box = useRef(null);
-  const [lit, setLit] = useState(null);
-  const [last, setLast] = useState("");
-  const timer = useRef(0);
-
-  const hit = (note) => {
-    playNote(note.f);
-    setLit(note.n);
-    setLast(note.n);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setLit(null), 180);
-  };
-
-  // A–K on the keyboard plays the piano while it's on screen (not while typing in a field)
-  useEffect(() => {
-    let visible = false;
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
-    if (box.current) io.observe(box.current);
-    const onKey = (e) => {
-      if (!visible || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (/input|textarea|select/i.test(e.target.tagName) || e.target.isContentEditable) return;
-      const note = NOTES.find((x) => x.key === e.key.toLowerCase());
-      if (note) hit(note);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      io.disconnect();
-      window.removeEventListener("keydown", onKey);
-      clearTimeout(timer.current);
-    };
-  }, []);
-
-  // pointerdown plays straight away; a click with detail 0 comes from Enter/Space on a focused key
-  const keyProps = (note) => ({
-    type: "button",
-    "aria-label": `Play ${note.n}`,
-    onPointerDown: () => hit(note),
-    onClick: (e) => e.detail === 0 && hit(note),
-  });
-
   return (
     <Card className="p-6 sm:p-7">
       <div className="flex items-start justify-between gap-4">
@@ -196,31 +244,11 @@ function MusicCard() {
       <p className="mt-5 text-[15px] leading-[1.65] text-mute">
         <Rich text={m.text} />
       </p>
-
-      <div ref={box} role="group" aria-label="A small piano you can play"
-        className="relative mt-6 h-[128px] touch-manipulation select-none sm:h-[140px]">
-        {WHITE.map((note, i) => (
-          <button key={note.n} {...keyProps(note)}
-            className={`absolute top-0 flex h-full items-end justify-center rounded-b-lg border border-black/15 pb-2 text-[10px] font-semibold uppercase text-black/35 transition-colors duration-100 ${lit === note.n ? "bg-accent" : "bg-[#f7f5ef] hover:bg-white"}`}
-            style={{ left: `${i * 12.5}%`, width: "12.5%" }}>
-            <span className="hidden [@media(pointer:fine)]:inline">{note.key}</span>
-          </button>
-        ))}
-        {BLACK.map((note) => (
-          <button key={note.n} {...keyProps(note)}
-            className={`absolute top-0 z-10 h-[60%] rounded-b-md shadow-[inset_0_-4px_0_rgba(255,255,255,.08),0_2px_4px_rgba(0,0,0,.35)] transition-colors duration-100 ${lit === note.n ? "bg-accent" : "bg-[#1c1c1f] hover:bg-[#2a2a2e]"}`}
-            style={{ left: `calc(${note.black * 12.5}% - 3.75%)`, width: "7.5%" }} />
-        ))}
-      </div>
-      <div className="mt-3 flex items-center justify-between gap-3 text-[12.5px] text-faint">
-        <span>
-          Go on, play something<span className="hidden [@media(pointer:fine)]:inline"> (keys A–K work too)</span>.
-        </span>
-        <span aria-hidden="true" className="font-mono text-accent">{last && `♪ ${last}`}</span>
-      </div>
+      {m.playlist?.length > 0 && <NowPlaying playlist={m.playlist} />}
     </Card>
   );
 }
+
 export function Personal() {
   return (
     <Section id="personal" title="Personal">

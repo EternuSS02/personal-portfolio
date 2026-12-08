@@ -188,6 +188,17 @@ export const personal = {
     sub: 'Guitar · Piano',
     tag: 'Passion',
     text: 'Playing **guitar** and **piano**, and picking up whatever other instrument is in the room. Music has always been my thing.',
+    // "Currently listening to" loops through these. Each song stays on screen for its real length (m:ss).
+    // bpm only sets how fast the visualizer pulses (approximate is fine).
+    playlist: [
+      { title: 'Hi Ren', artist: 'Ren', length: '8:35', bpm: 105 },
+      { title: 'Nie zmieniłbym wiele', artist: 'Swiernalis', length: '3:55', bpm: 120 },
+      { title: '12 to 12', artist: 'sombr', length: '4:03', bpm: 124 },
+      { title: 'Heretic', artist: 'Ren', length: '3:33', bpm: 130 },
+      { title: 'Wiosna', artist: 'Organek', length: '3:22', bpm: 171 },
+      { title: 'Kate Moss', artist: 'Organek', length: '2:45', bpm: 170 },
+      { title: 'Hydropiekłowstąpienie, Pt. 1', artist: 'Lao Che', length: '5:54', bpm: 110 },
+    ],
   },
   roles: [
     {
